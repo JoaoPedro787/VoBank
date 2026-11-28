@@ -1,72 +1,64 @@
-import * as React from "react";
 import { ConfirmationDialog } from "../components/ConfirmationDialog";
 
 describe("ConfirmationDialog (Unit & TDD)", () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const findAllButtons = (node: any, acc: any[] = []): any[] => {
-    if (!node || typeof node !== "object") return acc;
+  const findByTestID = (node: any, targetId: string): any => {
+    if (!node || typeof node !== "object") return null;
     if (Array.isArray(node)) {
-      for (const child of node) findAllButtons(child, acc);
-      return acc;
+      for (const child of node) {
+        const found = findByTestID(child, targetId);
+        if (found) return found;
+      }
+      return null;
     }
-    if (node.props?.label !== undefined || node.props?.testID) {
-      acc.push(node);
-    }
-    if (node.props?.children) {
-      findAllButtons(node.props.children, acc);
-    }
-    return acc;
+    if (node.props?.testID === targetId) return node;
+    if (node.props?.children) return findByTestID(node.props.children, targetId);
+    return null;
   };
 
   it("should return null when isOpen is false", () => {
     const handleClose = jest.fn();
     const handleConfirm = jest.fn();
 
-    const element = (
-      <ConfirmationDialog
-        isOpen={false}
-        title="Confirmar pagamento"
-        onClose={handleClose}
-        onConfirm={handleConfirm}
-      />
-    );
+    const rendered = ConfirmationDialog({
+      isOpen: false,
+      title: "Confirmar pagamento",
+      onClose: handleClose,
+      onConfirm: handleConfirm,
+    });
 
-    expect(element.type(element.props)).toBeNull();
+    expect(rendered).toBeNull();
   });
 
-  it("should render iOS Alert with title, description, labels and callbacks when isOpen is true", () => {
+  it("should render AlertDialog with title, description, labels and callbacks when isOpen is true", () => {
     const handleClose = jest.fn();
     const handleConfirm = jest.fn();
 
-    const element = (
-      <ConfirmationDialog
-        isOpen={true}
-        title="Confirmar pagamento"
-        description='Deseja marcar "Mercado" como paga?'
-        confirmLabel="Marcar como pago"
-        cancelLabel="Voltar"
-        confirmVariant="success"
-        onClose={handleClose}
-        onConfirm={handleConfirm}
-      />
-    );
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const rendered: any = ConfirmationDialog({
+      isOpen: true,
+      title: "Confirmar pagamento",
+      description: 'Deseja marcar "Mercado" como paga?',
+      confirmLabel: "Marcar como pago",
+      cancelLabel: "Voltar",
+      confirmVariant: "success",
+      onClose: handleClose,
+      onConfirm: handleConfirm,
+    });
 
-    const rendered = element.type(element.props);
     expect(rendered).not.toBeNull();
-    expect(rendered.props.testID).toBe("confirmation-dialog");
+    expect(rendered.props.open).toBe(true);
 
-    const alertEl = rendered.props.children;
-    expect(alertEl.props.title).toBe("Confirmar pagamento");
-    expect(alertEl.props.isPresented).toBe(true);
+    const content = findByTestID(rendered, "confirmation-dialog");
+    const cancelBtn = findByTestID(rendered, "confirmation-dialog-cancel");
+    const confirmBtn = findByTestID(rendered, "confirmation-dialog-confirm");
 
-    const nodes = findAllButtons(alertEl);
-    const cancelBtn = nodes.find((n) => n.props.label === "Voltar");
-    const confirmBtn = nodes.find((n) => n.props.label === "Marcar como pago");
-
-    expect(cancelBtn).toBeDefined();
-    expect(cancelBtn.props.role).toBe("cancel");
-    expect(confirmBtn).toBeDefined();
-    expect(confirmBtn.props.role).toBe("default");
+    expect(content).not.toBeNull();
+    expect(cancelBtn).not.toBeNull();
+    expect(confirmBtn).not.toBeNull();
+    expect(cancelBtn.props.children.props.children).toBe("Voltar");
+    expect(confirmBtn.props.children.props.children).toBe("Marcar como pago");
+    expect(confirmBtn.props.closeOnPress).toBe(false);
 
     confirmBtn.props.onPress();
     expect(handleConfirm).toHaveBeenCalledTimes(1);
@@ -75,31 +67,26 @@ describe("ConfirmationDialog (Unit & TDD)", () => {
     expect(handleClose).toHaveBeenCalledTimes(1);
   });
 
-  it("should map destructive confirmVariant to destructive role and disable actions while loading", () => {
+  it("should disable actions and block callbacks while isLoading is true", () => {
     const handleClose = jest.fn();
     const handleConfirm = jest.fn();
 
-    const element = (
-      <ConfirmationDialog
-        isOpen={true}
-        title="Excluir item"
-        confirmLabel="Excluir"
-        confirmVariant="destructive"
-        isLoading={true}
-        onClose={handleClose}
-        onConfirm={handleConfirm}
-      />
-    );
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const rendered: any = ConfirmationDialog({
+      isOpen: true,
+      title: "Excluir item",
+      confirmLabel: "Excluir",
+      confirmVariant: "destructive",
+      isLoading: true,
+      onClose: handleClose,
+      onConfirm: handleConfirm,
+    });
 
-    const rendered = element.type(element.props);
-    const alertEl = rendered.props.children;
-    const nodes = findAllButtons(alertEl);
+    const cancelBtn = findByTestID(rendered, "confirmation-dialog-cancel");
+    const confirmBtn = findByTestID(rendered, "confirmation-dialog-confirm");
 
-    const cancelBtn = nodes.find((n) => n.props.role === "cancel");
-    const confirmBtn = nodes.find((n) => n.props.role === "destructive");
-
-    expect(confirmBtn).toBeDefined();
-    expect(confirmBtn.props.label).toBe("Aguarde...");
+    expect(cancelBtn.props.disabled).toBe(true);
+    expect(confirmBtn.props.disabled).toBe(true);
 
     cancelBtn.props.onPress();
     confirmBtn.props.onPress();

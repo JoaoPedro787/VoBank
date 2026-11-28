@@ -1,13 +1,15 @@
 import * as React from "react";
 import {
   Button,
-  buttonVariants,
   buttonTextVariants,
-  Input,
-  Switch,
-  ModalSheet,
+  buttonVariants,
   DatePicker,
   DeleteConfirmationDialog,
+  FormField,
+  ModalSheet,
+  MonthYearPicker,
+  Switch,
+  Text,
 } from "../components";
 
 jest.mock("@/shared/utils/haptics", () => ({
@@ -18,7 +20,7 @@ jest.mock("@/shared/utils/haptics", () => ({
   },
 }));
 
-describe("UI Ergonomics, Visual Contrast & Dark/Light Mode Compliance (TDD)", () => {
+describe("UI Ergonomics, Visual Contrast & Emerald Palette Compliance (TDD)", () => {
   describe("Button: Contrast & Ergonomics", () => {
     it("should guarantee high contrast between background and text for primary and destructive variants", () => {
       const primaryClasses = buttonVariants({ variant: "default" });
@@ -32,36 +34,34 @@ describe("UI Ergonomics, Visual Contrast & Dark/Light Mode Compliance (TDD)", ()
       expect(destructiveTextClasses).toContain("text-destructive-foreground");
     });
 
-    it("should provide secondary styling adapting cleanly to dark mode", () => {
+    it("should provide secondary styling using Emerald surface and border tokens", () => {
       const secondaryClasses = buttonVariants({ variant: "secondary" });
       const secondaryTextClasses = buttonTextVariants({ variant: "secondary" });
       expect(secondaryClasses).toContain("bg-secondary");
-      expect(secondaryClasses).toContain("dark:border-transparent");
+      expect(secondaryClasses).toContain("border-border");
       expect(secondaryTextClasses).toContain("text-secondary-foreground");
     });
 
-    it("should enforce standard 14px border radius and 48px height for touch targets", () => {
+    it("should enforce rounded-xl radius and 48px (h-12) height for default touch targets", () => {
       const defaultButtonClasses = buttonVariants({ size: "default" });
-      expect(defaultButtonClasses).toContain("rounded-[14px]");
+      expect(defaultButtonClasses).toContain("rounded-xl");
       expect(defaultButtonClasses).toContain("h-12");
     });
   });
 
-  describe("Input: Stable Layout & Ergonomics", () => {
-    it("should maintain 14px radius and border stability between focus and resting states", () => {
-      const input = (
-        <Input label="Nome Completo" placeholder="Digite seu nome" placeholderTextColor="#8E8E93" />
-      );
+  describe("FormField: Stable Layout & Ergonomics", () => {
+    it("should maintain label and placeholder props cleanly", () => {
+      const field = <FormField label="Nome Completo" placeholder="Digite seu nome" />;
 
-      expect(input).toBeDefined();
-      expect(input.props.label).toBe("Nome Completo");
-      expect(input.props.placeholderTextColor).toBe("#8E8E93");
+      expect(field).toBeDefined();
+      expect(field.props.label).toBe("Nome Completo");
+      expect(field.props.placeholder).toBe("Digite seu nome");
     });
 
     it("should display accessible error with high contrast semantic color", () => {
-      const input = <Input error="Valor inválido" />;
-      expect(input).toBeDefined();
-      expect(input.props.error).toBe("Valor inválido");
+      const field = <FormField error="Valor inválido" />;
+      expect(field).toBeDefined();
+      expect(field.props.error).toBe("Valor inválido");
     });
   });
 
@@ -89,17 +89,19 @@ describe("UI Ergonomics, Visual Contrast & Dark/Light Mode Compliance (TDD)", ()
       expect(header.props.subtitle).toBe("Preencha os dados da compra");
     });
 
-    it("should render Footer with safe area padding and clean border separator", () => {
+    it("should render Footer with compositional Button children", () => {
       const footer = (
         <ModalSheet.Footer>
-          <Button label="Salvar" />
+          <Button>
+            <Text>Salvar</Text>
+          </Button>
         </ModalSheet.Footer>
       );
       expect(footer).toBeDefined();
     });
   });
 
-  describe("DatePicker: Ergonomics & Dialog Structure", () => {
+  describe("DatePicker & MonthYearPicker: Ergonomics & Dialog Structure", () => {
     it("should support modal presentation with high contrast action buttons", () => {
       const now = new Date("2026-03-15T10:00:00Z");
       const picker = (
@@ -110,9 +112,20 @@ describe("UI Ergonomics, Visual Contrast & Dark/Light Mode Compliance (TDD)", ()
           title="Selecionar Data da Compra"
         />
       );
+      const monthPicker = (
+        <MonthYearPicker
+          month={3}
+          year={2026}
+          onSelect={jest.fn()}
+          visible={true}
+          title="Selecionar Mês e Ano"
+        />
+      );
       expect(picker).toBeDefined();
       expect(picker.props.visible).toBe(true);
       expect(picker.props.title).toBe("Selecionar Data da Compra");
+      expect(monthPicker.props.month).toBe(3);
+      expect(monthPicker.props.year).toBe(2026);
     });
   });
 

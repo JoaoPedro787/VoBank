@@ -5,19 +5,10 @@ import { useAuth } from "@/auth/hooks/use-auth";
 import { useTheme, themeStorage } from "@/shared/hooks/useTheme";
 import { hapticFeedback } from "@/shared/utils/haptics";
 
-jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
-  __esModule: true,
-  default: () => ({ width: 390, height: 844, scale: 3, fontScale: 1 }),
-}));
-
 jest.mock("expo-router", () => ({
   router: {
     replace: jest.fn(),
   },
-}));
-
-jest.mock("react-native-safe-area-context", () => ({
-  useSafeAreaInsets: () => ({ top: 44, bottom: 34, left: 0, right: 0 }),
 }));
 
 jest.mock("@/auth/hooks/use-auth", () => ({
@@ -66,6 +57,28 @@ function findElementByTestId(node: unknown, testID: string): ElementNode | null 
   return null;
 }
 
+function findToggleGroup(node: unknown): ElementNode | null {
+  if (!node || typeof node !== "object") return null;
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = findToggleGroup(child);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  const el = node as ElementNode;
+  if (el.props?.type === "single" && typeof el.props?.onValueChange === "function") {
+    return el;
+  }
+
+  if (el.props?.children !== undefined) {
+    return findToggleGroup(el.props.children);
+  }
+
+  return null;
+}
+
 describe("HeaderSettingsMenu (TDD & Unit)", () => {
   const mockLogout = jest.fn();
   const mockSetTheme = jest.fn();
@@ -85,7 +98,7 @@ describe("HeaderSettingsMenu (TDD & Unit)", () => {
     });
     (themeStorage.getPreference as jest.Mock).mockResolvedValue("light");
     jest.spyOn(React, "useEffect").mockImplementation(() => {});
-    jest.spyOn(React, "useRef").mockReturnValue({ current: null });
+    jest.spyOn(React, "useRef").mockReturnValue({ current: { close: jest.fn() } });
   });
 
   afterEach(() => {
@@ -95,35 +108,34 @@ describe("HeaderSettingsMenu (TDD & Unit)", () => {
   function mockStates({ isOpen = false, activeTheme = "light" } = {}) {
     const setIsOpen = jest.fn();
     const setActiveTheme = jest.fn();
-    const setMenuAnchor = jest.fn();
 
     let callIndex = 0;
     (jest.spyOn(React, "useState") as jest.Mock).mockImplementation((init: unknown) => {
       const idx = callIndex++;
       if (idx === 0) return [isOpen, setIsOpen];
       if (idx === 1) return [activeTheme, setActiveTheme];
-      if (idx === 2) return [null, setMenuAnchor];
       return [typeof init === "function" ? (init as () => unknown)() : init, jest.fn()];
     });
 
-    return { setIsOpen, setActiveTheme, setMenuAnchor };
+    return { setIsOpen, setActiveTheme };
   }
 
-  it("should render gear trigger button with accessible label and closed modal by default", () => {
+  it("should render gear trigger button with accessible label inside Popover", () => {
     mockStates({ isOpen: false });
 
     const tree = HeaderSettingsMenu({ testID: "header-settings" });
     const trigger = findElementByTestId(tree, "header-settings-trigger");
-    const modal = findElementByTestId(tree, "header-settings-modal");
+    const popover = findElementByTestId(tree, "header-settings-popover");
 
     expect(trigger).not.toBeNull();
     expect(trigger?.props?.accessibilityRole).toBe("button");
     expect(trigger?.props?.accessibilityLabel).toBe("Abrir configurações");
-    expect(modal?.props?.visible).toBe(false);
+    expect(trigger?.props?.accessibilityState).toEqual({ expanded: false });
+    expect(popover).not.toBeNull();
   });
 
-  it("should open the popover list and trigger selection haptic when gear is pressed", () => {
-    const { setIsOpen } = mockStates({ isOpen: false });
+  it("should trigger selection haptic when gear trigger is pressed", () => {
+    mockStates({ isOpen: false });
 
     const tree = HeaderSettingsMenu({ testID: "header-settings" });
     const trigger = findElementByTestId(tree, "header-settings-trigger");
@@ -131,20 +143,19 @@ describe("HeaderSettingsMenu (TDD & Unit)", () => {
     (trigger?.props?.onPress as () => void)();
 
     expect(hapticFeedback.selection).toHaveBeenCalledTimes(1);
-    expect(setIsOpen).toHaveBeenCalledWith(true);
   });
 
-  it("should render theme options and logout action when menu is open", () => {
+  it("should render theme options in ToggleGroup and logout action in popover", () => {
     mockStates({ isOpen: true, activeTheme: "light" });
 
     const tree = HeaderSettingsMenu({ testID: "header-settings" });
-    const modal = findElementByTestId(tree, "header-settings-modal");
+    const popover = findElementByTestId(tree, "header-settings-popover");
     const lightBtn = findElementByTestId(tree, "header-settings-theme-light");
     const darkBtn = findElementByTestId(tree, "header-settings-theme-dark");
     const systemBtn = findElementByTestId(tree, "header-settings-theme-system");
     const logoutBtn = findElementByTestId(tree, "header-settings-logout");
 
-    expect(modal?.props?.visible).toBe(true);
+    expect(popover).not.toBeNull();
     expect(lightBtn).not.toBeNull();
     expect(darkBtn).not.toBeNull();
     expect(systemBtn).not.toBeNull();
@@ -152,19 +163,19 @@ describe("HeaderSettingsMenu (TDD & Unit)", () => {
     expect(logoutBtn?.props?.accessibilityLabel).toBe("Sair da conta");
   });
 
-  it("should update theme preference via setTheme when selecting light, dark, or system", () => {
+  it("should update theme preference via setTheme when ToggleGroup value changes", () => {
     const { setActiveTheme } = mockStates({ isOpen: true, activeTheme: "light" });
 
     const tree = HeaderSettingsMenu({ testID: "header-settings" });
-    const darkBtn = findElementByTestId(tree, "header-settings-theme-dark");
-    const systemBtn = findElementByTestId(tree, "header-settings-theme-system");
+    const toggleGroup = findToggleGroup(tree);
+    expect(toggleGroup).not.toBeNull();
 
-    (darkBtn?.props?.onPress as () => void)();
+    (toggleGroup?.props?.onValueChange as (val: string | undefined) => void)("dark");
     expect(hapticFeedback.selection).toHaveBeenCalled();
     expect(setActiveTheme).toHaveBeenCalledWith("dark");
     expect(mockSetTheme).toHaveBeenCalledWith("dark");
 
-    (systemBtn?.props?.onPress as () => void)();
+    (toggleGroup?.props?.onValueChange as (val: string | undefined) => void)("system");
     expect(setActiveTheme).toHaveBeenCalledWith("system");
     expect(mockSetTheme).toHaveBeenCalledWith("system");
   });
@@ -178,14 +189,14 @@ describe("HeaderSettingsMenu (TDD & Unit)", () => {
     mockStates({ isOpen: true, activeTheme: "light" });
 
     const tree = HeaderSettingsMenu({ testID: "header-settings" });
-    const darkBtn = findElementByTestId(tree, "header-settings-theme-dark");
+    const toggleGroup = findToggleGroup(tree);
 
-    (darkBtn?.props?.onPress as () => void)();
+    (toggleGroup?.props?.onValueChange as (val: string | undefined) => void)("dark");
 
     expect(mockToggleColorScheme).toHaveBeenCalledTimes(1);
   });
 
-  it("should close menu, call logout, and redirect to login when logout item is pressed", async () => {
+  it("should close popover, call logout, and redirect to login when logout item is pressed", async () => {
     mockLogout.mockResolvedValueOnce(undefined);
     const { setIsOpen } = mockStates({ isOpen: true, activeTheme: "dark" });
 

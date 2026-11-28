@@ -115,18 +115,19 @@ describe("PurchasesScreen Refactor (TDD & Unit)", () => {
   ];
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const findByTestID = (node: any, targetId: string): any => {
-    if (!node || typeof node !== "object") return null;
+  const findAllToggleGroups = (node: any, acc: any[] = []): any[] => {
+    if (!node || typeof node !== "object") return acc;
     if (Array.isArray(node)) {
       for (const child of node) {
-        const found = findByTestID(child, targetId);
-        if (found) return found;
+        findAllToggleGroups(child, acc);
       }
-      return null;
+      return acc;
     }
-    if (node.props?.testID === targetId) return node;
-    if (node.props?.children) return findByTestID(node.props.children, targetId);
-    return null;
+    if (node.props?.type === "single" && typeof node.props?.onValueChange === "function") {
+      acc.push(node);
+    }
+    if (node.props?.children) findAllToggleGroups(node.props.children, acc);
+    return acc;
   };
 
   beforeEach(() => {
@@ -190,14 +191,16 @@ describe("PurchasesScreen Refactor (TDD & Unit)", () => {
     const flatList = element.props.children[2];
     const headerComponent = flatList.props.ListHeaderComponent;
 
-    const groupByCardBtn = findByTestID(headerComponent, "purchases-group-by-card");
-    const openFilterBtn = findByTestID(headerComponent, "purchases-status-filter-open");
+    const toggleGroups = findAllToggleGroups(headerComponent);
+    expect(toggleGroups.length).toBe(2);
 
-    groupByCardBtn.props.onPress();
-    openFilterBtn.props.onPress();
+    const [statusToggleGroup, groupByToggleGroup] = toggleGroups;
 
-    expect(setGroupBy).toHaveBeenCalledWith("card");
+    statusToggleGroup.props.onValueChange("open");
+    groupByToggleGroup.props.onValueChange("card");
+
     expect(setStatusFilter).toHaveBeenCalledWith("open");
+    expect(setGroupBy).toHaveBeenCalledWith("card");
   });
 
   it("should pass live selected purchase to PurchaseQuickPaySheet", () => {
