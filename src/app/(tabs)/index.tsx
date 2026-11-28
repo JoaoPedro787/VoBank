@@ -20,12 +20,25 @@ import { PersonSummaryCard } from "@/dashboard/components/PersonSummaryCard";
 import { Button } from "@/shared/components/Button";
 import { Badge } from "@/shared/components/Badge";
 import { AnimatedScaleFade } from "@/shared/components/AnimatedScaleFade";
+import { ConfirmationDialog } from "@/shared/components/ConfirmationDialog";
 import { HeaderSettingsMenu } from "@/shared/components/HeaderSettingsMenu";
+import { hapticFeedback } from "@/shared/utils/haptics";
 import { showToast } from "@/shared/utils/toast";
+
+type DashboardSplitRow = DashboardSplitItemClient & {
+  personName: string;
+  personColor: string;
+  isUser: boolean;
+};
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  const [pendingToggleSplit, setPendingToggleSplit] = React.useState<DashboardSplitRow | null>(
+    null,
+  );
+  const [isConfirmingToggle, setIsConfirmingToggle] = React.useState(false);
+
   const {
     month,
     year,
@@ -47,20 +60,37 @@ export default function HomeScreen() {
     }, [fetchDashboard, month, year]),
   );
 
-  const handleToggleSplitPaid = async (splitId: string, currentPaid: boolean) => {
+  const handleRequestToggleSplit = (item: DashboardSplitRow) => {
+    void hapticFeedback.selection();
+    setPendingToggleSplit(item);
+  };
+
+  const handleCloseConfirmDialog = () => {
+    if (isConfirmingToggle) return;
+    setPendingToggleSplit(null);
+  };
+
+  const handleConfirmToggleSplit = async () => {
+    if (!pendingToggleSplit || isConfirmingToggle) return;
+    setIsConfirmingToggle(true);
     try {
-      const willBePaid = !currentPaid;
-      await toggleSplitPaid(splitId, currentPaid);
+      const willBePaid = !pendingToggleSplit.isPaid;
+      await toggleSplitPaid(pendingToggleSplit.id, pendingToggleSplit.isPaid);
       if (willBePaid) {
+        void hapticFeedback.notificationSuccess();
         showToast.success("Parcela marcada como paga!");
       } else {
         showToast.success("Parcela marcada como pendente!");
       }
+      setPendingToggleSplit(null);
     } catch (err: unknown) {
+      void hapticFeedback.notificationError();
       showToast.error(
         "Erro ao atualizar status da parcela",
         err instanceof Error ? err.message : undefined,
       );
+    } finally {
+      setIsConfirmingToggle(false);
     }
   };
 
@@ -292,7 +322,13 @@ export default function HomeScreen() {
 
             return (
               <AnimatedScaleFade duration={180}>
-                <View className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm gap-3">
+                <Pressable
+                  onPress={() => handleRequestToggleSplit(item)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${item.purchaseDescription}, ${item.isPaid ? "Pago" : item.isOverdue ? "Vencido" : "Pendente"}. Toque para alterar o status`}
+                  testID={`dashboard-split-card-${item.id}`}
+                  className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm gap-3 active:scale-[0.99] active:opacity-90"
+                >
                   <View className="flex-row items-start justify-between">
                     <View className="flex-1 pr-2">
                       <View className="flex-row items-center gap-2">
@@ -332,7 +368,10 @@ export default function HomeScreen() {
                     </Text>
 
                     <Pressable
-                      onPress={() => handleToggleSplitPaid(item.id, item.isPaid)}
+                      onPress={() => handleRequestToggleSplit(item)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Alterar status de pagamento de ${item.purchaseDescription}`}
+                      testID={`dashboard-split-status-${item.id}`}
                       className="active:scale-95 active:opacity-70"
                     >
                       {item.isPaid ? (
@@ -353,12 +392,28 @@ export default function HomeScreen() {
                       )}
                     </Pressable>
                   </View>
-                </View>
+                </Pressable>
               </AnimatedScaleFade>
             );
           }}
         />
       )}
+
+      <ConfirmationDialog
+        isOpen={Boolean(pendingToggleSplit)}
+        onClose={handleCloseConfirmDialog}
+        onConfirm={handleConfirmToggleSplit}
+        isLoading={isConfirmingToggle}
+        title={pendingToggleSplit?.isPaid ? "Reabrir parcela" : "Confirmar pagamento"}
+        description={
+          pendingToggleSplit
+            ? `Deseja marcar "${pendingToggleSplit.purchaseDescription}" (${pendingToggleSplit.personName} • Parc. ${pendingToggleSplit.installmentNumber}/${pendingToggleSplit.totalInstallments} — R$ ${pendingToggleSplit.amount.toFixed(2).replace(".", ",")}) como ${pendingToggleSplit.isPaid ? "pendente" : "paga"}?`
+            : undefined
+        }
+        confirmLabel={pendingToggleSplit?.isPaid ? "Reabrir" : "Pagar"}
+        confirmVariant={pendingToggleSplit?.isPaid ? "default" : "success"}
+        testID="dashboard-toggle-confirmation-dialog"
+      />
     </View>
   );
 }

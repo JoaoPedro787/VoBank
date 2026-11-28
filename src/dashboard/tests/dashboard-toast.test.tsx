@@ -6,6 +6,7 @@ import { purchasesApiService } from "@/purchases/services/purchases-api.service"
 import { notificationService } from "@/notifications/services/notification.service";
 import { dashboardApiService } from "../services/dashboard-api.service";
 import { useAuth } from "@/auth/hooks/use-auth";
+import { ConfirmationDialogProps } from "@/shared/components/ConfirmationDialog";
 
 jest.mock("expo-router", () => ({
   router: {
@@ -59,15 +60,19 @@ jest.mock("@/shared/utils/toast", () => ({
   },
 }));
 
-describe("Dashboard Split Toast & Payment Toggle (TDD)", () => {
+describe("Dashboard Split Toast & Confirmation Dialog (TDD)", () => {
   const mockToggleSplitPaid = jest.fn();
 
   const mockItem = {
     id: "split-1",
     installmentId: "inst-1",
+    purchaseId: "pur-1",
     installmentNumber: 1,
     totalInstallments: 3,
     purchaseDescription: "Compra de Teste",
+    paymentMethod: "credit" as const,
+    billingMonth: 10,
+    billingYear: 2026,
     amount: 100,
     dueDate: "2026-10-15T12:00:00Z",
     isPaid: false,
@@ -76,10 +81,12 @@ describe("Dashboard Split Toast & Payment Toggle (TDD)", () => {
     personColor: "#007AFF",
     personName: "João",
     creditCardName: "Nubank",
+    isUser: true,
   };
 
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.restoreAllMocks();
     jest.spyOn(React, "useMemo").mockImplementation(<T,>(fn: () => T): T => fn());
     jest.spyOn(React, "useCallback").mockImplementation(<T,>(fn: T): T => fn);
     (useAuth as jest.Mock).mockReturnValue({
@@ -112,54 +119,123 @@ describe("Dashboard Split Toast & Payment Toggle (TDD)", () => {
     });
   });
 
-  describe("HomeScreen Split Toast Feedback", () => {
-    it("should trigger success toast with 'Parcela marcada como paga!' when marking unpaid split as paid", async () => {
+  const mockHomeStates = (pendingSplit: typeof mockItem | null, isConfirming = false) => {
+    const setPendingSplit = jest.fn();
+    const setIsConfirming = jest.fn();
+    let callIdx = 0;
+
+    (jest.spyOn(React, "useState") as jest.Mock).mockImplementation(() => {
+      callIdx += 1;
+      if (callIdx === 1) return [pendingSplit, setPendingSplit];
+      return [isConfirming, setIsConfirming];
+    });
+
+    return { setPendingSplit, setIsConfirming };
+  };
+
+  describe("HomeScreen Confirmation Flow", () => {
+    it("should open confirmation dialog when tapping the status badge without toggling immediately", () => {
+      const { setPendingSplit } = mockHomeStates(null);
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const element: any = HomeScreen();
+      const flatList = element.props.children[2];
+      const unpaidItem = { ...mockItem, isPaid: false };
+      const renderedItem = flatList.props.renderItem({ item: unpaidItem });
+
+      const cardPressable = renderedItem.props.children;
+      const actionLine = cardPressable.props.children[1];
+      const statusPressable = actionLine.props.children[1];
+
+      statusPressable.props.onPress();
+
+      expect(setPendingSplit).toHaveBeenCalledWith(unpaidItem);
+      expect(mockToggleSplitPaid).not.toHaveBeenCalled();
+    });
+
+    it("should open confirmation dialog when tapping the product card without toggling immediately", () => {
+      const { setPendingSplit } = mockHomeStates(null);
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const element: any = HomeScreen();
+      const flatList = element.props.children[2];
+      const unpaidItem = { ...mockItem, isPaid: false };
+      const renderedItem = flatList.props.renderItem({ item: unpaidItem });
+
+      const cardPressable = renderedItem.props.children;
+      cardPressable.props.onPress();
+
+      expect(setPendingSplit).toHaveBeenCalledWith(unpaidItem);
+      expect(mockToggleSplitPaid).not.toHaveBeenCalled();
+    });
+
+    it("should configure confirmation dialog and toggle split to paid when confirmed", async () => {
+      const unpaidItem = { ...mockItem, isPaid: false };
+      const { setPendingSplit } = mockHomeStates(unpaidItem);
       mockToggleSplitPaid.mockResolvedValueOnce(true);
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const element: any = HomeScreen();
-      // FlatList is the 3rd child in container: [Header, Error(null), FlatList]
-      const flatList = element.props.children[2];
-      const renderedItem = flatList.props.renderItem({ item: { ...mockItem, isPaid: false } });
+      const dialogProps = element.props.children[3].props as ConfirmationDialogProps;
 
-      const actionLine = renderedItem.props.children.props.children[1];
-      const pressable = actionLine.props.children[1];
+      expect(dialogProps.isOpen).toBe(true);
+      expect(dialogProps.title).toBe("Confirmar pagamento");
+      expect(dialogProps.confirmLabel).toBe("Pagar");
+      expect(dialogProps.confirmVariant).toBe("success");
+      expect(dialogProps.description).toContain("Compra de Teste");
 
-      await pressable.props.onPress();
+      await dialogProps.onConfirm();
 
       expect(mockToggleSplitPaid).toHaveBeenCalledWith("split-1", false);
       expect(showToast.success).toHaveBeenCalledWith("Parcela marcada como paga!");
+      expect(setPendingSplit).toHaveBeenCalledWith(null);
     });
 
-    it("should trigger success toast with 'Parcela marcada como pendente!' when marking paid split as unpaid", async () => {
+    it("should configure confirmation dialog to reopen split and toggle to unpaid when confirmed", async () => {
+      const paidItem = { ...mockItem, isPaid: true };
+      const { setPendingSplit } = mockHomeStates(paidItem);
       mockToggleSplitPaid.mockResolvedValueOnce(false);
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const element: any = HomeScreen();
-      const flatList = element.props.children[2];
-      const renderedItem = flatList.props.renderItem({ item: { ...mockItem, isPaid: true } });
+      const dialogProps = element.props.children[3].props as ConfirmationDialogProps;
 
-      const actionLine = renderedItem.props.children.props.children[1];
-      const pressable = actionLine.props.children[1];
+      expect(dialogProps.isOpen).toBe(true);
+      expect(dialogProps.title).toBe("Reabrir parcela");
+      expect(dialogProps.confirmLabel).toBe("Reabrir");
+      expect(dialogProps.confirmVariant).toBe("default");
 
-      await pressable.props.onPress();
+      await dialogProps.onConfirm();
 
       expect(mockToggleSplitPaid).toHaveBeenCalledWith("split-1", true);
       expect(showToast.success).toHaveBeenCalledWith("Parcela marcada como pendente!");
+      expect(setPendingSplit).toHaveBeenCalledWith(null);
     });
 
-    it("should trigger error toast when toggleSplitPaid fails", async () => {
+    it("should close confirmation dialog without toggling when canceled", () => {
+      const unpaidItem = { ...mockItem, isPaid: false };
+      const { setPendingSplit } = mockHomeStates(unpaidItem);
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const element: any = HomeScreen();
+      const dialogProps = element.props.children[3].props as ConfirmationDialogProps;
+
+      dialogProps.onClose();
+
+      expect(setPendingSplit).toHaveBeenCalledWith(null);
+      expect(mockToggleSplitPaid).not.toHaveBeenCalled();
+    });
+
+    it("should trigger error toast when toggleSplitPaid fails on confirm", async () => {
+      const unpaidItem = { ...mockItem, isPaid: false };
+      mockHomeStates(unpaidItem);
       mockToggleSplitPaid.mockRejectedValueOnce(new Error("Falha de rede"));
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const element: any = HomeScreen();
-      const flatList = element.props.children[2];
-      const renderedItem = flatList.props.renderItem({ item: { ...mockItem, isPaid: false } });
+      const dialogProps = element.props.children[3].props as ConfirmationDialogProps;
 
-      const actionLine = renderedItem.props.children.props.children[1];
-      const pressable = actionLine.props.children[1];
-
-      await pressable.props.onPress();
+      await dialogProps.onConfirm();
 
       expect(mockToggleSplitPaid).toHaveBeenCalledWith("split-1", false);
       expect(showToast.error).toHaveBeenCalledWith(
@@ -187,7 +263,6 @@ describe("Dashboard Split Toast & Payment Toggle (TDD)", () => {
         byPerson: [],
       });
 
-      // Mock react useState and useEffect to execute hook function
       (jest.spyOn(React, "useState") as jest.Mock).mockImplementation((init: unknown) => [
         typeof init === "function" ? (init as () => unknown)() : init,
         jest.fn(),
