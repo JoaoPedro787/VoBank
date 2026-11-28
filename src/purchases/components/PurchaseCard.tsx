@@ -14,14 +14,16 @@ import { Badge } from "@/shared/components/Badge";
 import { AnimatedScaleFade } from "@/shared/components/AnimatedScaleFade";
 import { PurchaseClient } from "../types/purchases.types";
 import { formatDateBR } from "../utils/purchase-date";
+import { getPurchasePaymentSummary } from "../utils/purchase-status";
 
 export interface PurchaseCardProps {
   purchase: PurchaseClient;
+  onPress?: (purchase: PurchaseClient) => void;
   onPressEdit?: (purchase: PurchaseClient) => void;
   onPressDelete?: (purchase: PurchaseClient) => void;
 }
 
-export function PurchaseCard({ purchase, onPressEdit }: PurchaseCardProps) {
+export function PurchaseCard({ purchase, onPress, onPressEdit }: PurchaseCardProps) {
   const numericTotal = Number(purchase.totalAmount) || 0;
   const installmentsCount = purchase.totalInstallments || purchase.installments?.length || 1;
   const installmentValue = installmentsCount > 0 ? numericTotal / installmentsCount : numericTotal;
@@ -65,69 +67,34 @@ export function PurchaseCard({ purchase, onPressEdit }: PurchaseCardProps) {
 
   // Status consolidado de liquidação das parcelas
   const paymentStatus = React.useMemo(() => {
-    if (!purchase.installments || purchase.installments.length === 0) {
-      return {
-        label: "Pendente",
-        variant: "warning" as const,
-        icon: Clock,
-      };
-    }
-
-    const now = new Date();
-    let paidCount = 0;
-    let hasOverdue = false;
-
-    for (const inst of purchase.installments) {
-      const isInstPaid =
-        inst.splits && inst.splits.length > 0 && inst.splits.every((s) => s.isPaid);
-
-      if (isInstPaid) {
-        paidCount++;
-      } else {
-        const due = new Date(inst.dueDate);
-        if (due < now) {
-          hasOverdue = true;
-        }
-      }
-    }
-
-    if (paidCount === purchase.installments.length) {
-      return {
-        label: purchase.totalInstallments > 1 ? "Quitado" : "Pago",
-        variant: "success" as const,
-        icon: CheckCircle2,
-      };
-    }
-
-    if (paidCount > 0) {
-      return {
-        label: `${paidCount}/${purchase.totalInstallments} pagas`,
-        variant: "secondary" as const,
-        icon: Clock,
-      };
-    }
-
-    if (hasOverdue) {
-      return {
-        label: "Vencido",
-        variant: "destructive" as const,
-        icon: AlertTriangle,
-      };
-    }
+    const summary = getPurchasePaymentSummary(purchase);
+    const icon =
+      summary.category === "paid"
+        ? CheckCircle2
+        : summary.category === "overdue"
+          ? AlertTriangle
+          : Clock;
 
     return {
-      label: "Pendente",
-      variant: "warning" as const,
-      icon: Clock,
+      label: summary.label,
+      variant: summary.variant,
+      icon,
     };
   }, [purchase]);
 
   const StatusIcon = paymentStatus.icon;
+  const handleCardPress = () => {
+    if (onPress) {
+      onPress(purchase);
+      return;
+    }
+    onPressEdit?.(purchase);
+  };
 
   return (
     <AnimatedScaleFade duration={180}>
       <Pressable
-        onPress={() => onPressEdit?.(purchase)}
+        onPress={handleCardPress}
         className="rounded-2xl border border-border bg-card p-4 shadow-sm gap-3 active:opacity-90"
       >
         {/* Linha Superior: Descrição, Valor e Gatilho de Edição */}
@@ -171,7 +138,10 @@ export function PurchaseCard({ purchase, onPressEdit }: PurchaseCardProps) {
             </Text>
 
             <Pressable
-              onPress={() => onPressEdit?.(purchase)}
+              onPress={(event) => {
+                event?.stopPropagation?.();
+                onPressEdit?.(purchase);
+              }}
               hitSlop={8}
               className="h-7 w-7 rounded-full bg-muted items-center justify-center active:scale-95 active:opacity-60"
               accessibilityLabel="Editar compra"
@@ -257,7 +227,7 @@ export function PurchaseCard({ purchase, onPressEdit }: PurchaseCardProps) {
           </View>
 
           <Text numberOfLines={1} className="text-[11px] text-muted-foreground shrink-1 text-right">
-            Toque para ver detalhes
+            Toque para quitar ou ver parcelas
           </Text>
         </View>
       </Pressable>

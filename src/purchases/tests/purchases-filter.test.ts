@@ -349,4 +349,36 @@ describe("Purchases Filter & Metrics (TDD)", () => {
       expect(metrics.pendingAmount).toBe(180);
     });
   });
+
+  describe("Status Quick Filter", () => {
+    const referenceDate = new Date("2026-04-15T12:00:00Z");
+
+    it("should return only open purchases (overdue or pending) when statusFilter is 'open'", () => {
+      const result = filterPurchases(mockPurchases, {
+        isAllPeriods: true,
+        statusFilter: "open",
+        referenceDate,
+      });
+      expect(result.map((p) => p.id)).toEqual(["purchase-1", "purchase-2"]);
+    });
+
+    it("should return only fully paid purchases when statusFilter is 'paid'", () => {
+      const result = filterPurchases(mockPurchases, {
+        isAllPeriods: true,
+        statusFilter: "paid",
+        referenceDate,
+      });
+      expect(result.map((p) => p.id)).toEqual(["purchase-3"]);
+    });
+
+    it("should combine statusFilter with textual search", () => {
+      const result = filterPurchases(mockPurchases, {
+        isAllPeriods: true,
+        statusFilter: "open",
+        searchQuery: "cinema",
+        referenceDate,
+      });
+      expect(result.map((p) => p.id)).toEqual(["purchase-2"]);
+    });
+  });
 });

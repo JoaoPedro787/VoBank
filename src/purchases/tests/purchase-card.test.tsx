@@ -63,9 +63,47 @@ describe("PurchaseCard Layout & Status (TDD & Unit)", () => {
   };
 
   it("should render credit purchase card with participants and credit card badge", () => {
+    const handlePress = jest.fn();
     const handleEdit = jest.fn();
-    const element = <PurchaseCard purchase={mockCreditPurchase} onPressEdit={handleEdit} />;
+    const element = (
+      <PurchaseCard purchase={mockCreditPurchase} onPress={handlePress} onPressEdit={handleEdit} />
+    );
     expect(element).toBeDefined();
+    expect(element.props.onPress).toBe(handlePress);
+    expect(element.props.onPressEdit).toBe(handleEdit);
+  });
+
+  it("should invoke onPress when card is tapped and onPressEdit when edit button is tapped", () => {
+    const handlePress = jest.fn();
+    const handleEdit = jest.fn();
+    const useMemoSpy = jest
+      .spyOn(React, "useMemo")
+      .mockImplementation(<T,>(fn: () => T): T => fn());
+
+    const rendered = PurchaseCard({
+      purchase: mockCreditPurchase,
+      onPress: handlePress,
+      onPressEdit: handleEdit,
+    });
+
+    // AnimatedScaleFade -> Pressable
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const cardPressable = (rendered as any).props.children;
+    cardPressable.props.onPress();
+    expect(handlePress).toHaveBeenCalledWith(mockCreditPurchase);
+    expect(handleEdit).not.toHaveBeenCalled();
+
+    // Linha Superior -> Right View -> Edit Pressable
+    const topRow = cardPressable.props.children[0];
+    const rightColumn = topRow.props.children[1];
+    const editButton = rightColumn.props.children[1];
+    const stopPropagation = jest.fn();
+    editButton.props.onPress({ stopPropagation });
+
+    expect(stopPropagation).toHaveBeenCalledTimes(1);
+    expect(handleEdit).toHaveBeenCalledWith(mockCreditPurchase);
+
+    useMemoSpy.mockRestore();
   });
 
   it("should render debit purchase card", () => {

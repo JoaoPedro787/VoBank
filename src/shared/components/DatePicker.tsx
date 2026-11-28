@@ -122,10 +122,7 @@ export function DatePicker({
       onRequestClose={onClose}
       testID={`${testID}-modal`}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        className="flex-1 justify-end bg-black/50"
-      >
+      <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end bg-black/50">
         <Pressable className="flex-1" onPress={handleCancel} accessibilityLabel="Fechar seletor" />
         <View className="rounded-t-[24px] border-t border-border bg-card p-4 pb-8 shadow-xl">
           <View className="flex-row items-center justify-between pb-3 border-b border-border/60">

@@ -14,47 +14,49 @@ import {
   Search,
   X,
   Calendar,
-  ChevronLeft,
-  ChevronRight,
   ShoppingBag,
   CreditCard as CardIcon,
   Users,
+  Layers,
   RotateCcw,
 } from "lucide-react-native";
 import { usePurchases } from "@/purchases/hooks/use-purchases";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
-import { useCreditCards } from "@/credit-cards/hooks/use-credit-cards";
-import { usePeople } from "@/people/hooks/use-people";
 import { PurchaseCard } from "@/purchases/components/PurchaseCard";
+import { PurchaseQuickPaySheet } from "@/purchases/components/PurchaseQuickPaySheet";
 import { PurchaseClient } from "@/purchases/types/purchases.types";
-import { filterPurchases, calculatePurchasesMetrics } from "@/purchases/utils/purchases-filter";
-import { groupPurchasesByDay } from "@/purchases/utils/purchases-group";
+import { filterPurchases, PurchaseStatusFilter } from "@/purchases/utils/purchases-filter";
+import { groupPurchases, PurchaseGroupBy } from "@/purchases/utils/purchases-group";
 import { Button } from "@/shared/components/Button";
 import { Badge } from "@/shared/components/Badge";
-import { DatePicker } from "@/shared/components/DatePicker";
+import { HeaderSettingsMenu } from "@/shared/components/HeaderSettingsMenu";
+import { hapticFeedback } from "@/shared/utils/haptics";
 
-const MONTH_NAMES = [
-  "Janeiro",
-  "Fevereiro",
-  "Março",
-  "Abril",
-  "Maio",
-  "Junho",
-  "Julho",
-  "Agosto",
-  "Setembro",
-  "Outubro",
-  "Novembro",
-  "Dezembro",
+const GROUP_OPTIONS: Array<{
+  key: PurchaseGroupBy;
+  label: string;
+  subtitleLabel: string;
+  icon: typeof Layers;
+}> = [
+  { key: "status", label: "Status", subtitleLabel: "Status", icon: Layers },
+  { key: "date", label: "Data", subtitleLabel: "Data", icon: Calendar },
+  { key: "card", label: "Cartão", subtitleLabel: "Cartão", icon: CardIcon },
+  { key: "person", label: "Pessoa", subtitleLabel: "Pessoa", icon: Users },
+];
+
+const STATUS_FILTER_OPTIONS: Array<{
+  key: PurchaseStatusFilter;
+  label: string;
+}> = [
+  { key: "all", label: "Todas" },
+  { key: "open", label: "Em aberto" },
+  { key: "paid", label: "Pagas" },
 ];
 
 export default function PurchasesScreen() {
   const insets = useSafeAreaInsets();
-  const { purchases, isLoading, error, fetchPurchases } = usePurchases();
-
-  const { cards } = useCreditCards();
-  const { people } = usePeople();
+  const { purchases, isLoading, error, fetchPurchases, toggleSplitPaid } = usePurchases();
 
   useFocusEffect(
     React.useCallback(() => {
@@ -62,76 +64,38 @@ export default function PurchasesScreen() {
     }, [fetchPurchases]),
   );
 
-  // Estados dos Filtros
+  // Estados da tela focada em compras
   const [searchQuery, setSearchQuery] = React.useState("");
-  const [isAllPeriods, setIsAllPeriods] = React.useState(false);
-  const [isDatePickerOpen, setIsDatePickerOpen] = React.useState(false);
-  const [selectedMonth, setSelectedMonth] = React.useState(() => new Date().getMonth() + 1);
-  const [selectedYear, setSelectedYear] = React.useState(() => new Date().getFullYear());
-  const [selectedCardId, setSelectedCardId] = React.useState<string>("all");
-  const [selectedPersonId, setSelectedPersonId] = React.useState<string>("all");
-
-  // Navegação de mês
-  const handlePrevMonth = () => {
-    if (selectedMonth === 1) {
-      setSelectedMonth(12);
-      setSelectedYear((y) => y - 1);
-    } else {
-      setSelectedMonth((m) => m - 1);
-    }
-  };
-
-  const handleNextMonth = () => {
-    if (selectedMonth === 12) {
-      setSelectedMonth(1);
-      setSelectedYear((y) => y + 1);
-    } else {
-      setSelectedMonth((m) => m + 1);
-    }
-  };
+  const [statusFilter, setStatusFilter] = React.useState<PurchaseStatusFilter>("all");
+  const [groupBy, setGroupBy] = React.useState<PurchaseGroupBy>("status");
+  const [selectedPurchaseId, setSelectedPurchaseId] = React.useState<string | null>(null);
 
   const handleResetFilters = () => {
+    void hapticFeedback.selection();
     setSearchQuery("");
-    setIsAllPeriods(false);
-    setSelectedMonth(new Date().getMonth() + 1);
-    setSelectedYear(new Date().getFullYear());
-    setSelectedCardId("all");
-    setSelectedPersonId("all");
+    setStatusFilter("all");
   };
 
-  const hasActiveFilters =
-    searchQuery.trim().length > 0 ||
-    isAllPeriods ||
-    selectedCardId !== "all" ||
-    selectedPersonId !== "all";
+  const hasActiveFilters = searchQuery.trim().length > 0 || statusFilter !== "all";
 
-  // Compras filtradas e métricas em memória reativas (< 16ms)
   const filteredPurchases = React.useMemo(() => {
     return filterPurchases(purchases, {
       searchQuery,
-      isAllPeriods,
-      selectedMonth,
-      selectedYear,
-      selectedCardId,
-      selectedPersonId,
+      isAllPeriods: true,
+      statusFilter,
     });
-  }, [
-    purchases,
-    searchQuery,
-    isAllPeriods,
-    selectedMonth,
-    selectedYear,
-    selectedCardId,
-    selectedPersonId,
-  ]);
-
-  const metrics = React.useMemo(() => {
-    return calculatePurchasesMetrics(filteredPurchases);
-  }, [filteredPurchases]);
+  }, [purchases, searchQuery, statusFilter]);
 
   const groupedPurchases = React.useMemo(() => {
-    return groupPurchasesByDay(filteredPurchases);
-  }, [filteredPurchases]);
+    return groupPurchases(filteredPurchases, groupBy);
+  }, [filteredPurchases, groupBy]);
+
+  const selectedPurchase = React.useMemo(() => {
+    if (!selectedPurchaseId) return null;
+    return purchases.find((p) => p.id === selectedPurchaseId) ?? null;
+  }, [purchases, selectedPurchaseId]);
+
+  const activeGroupOption = GROUP_OPTIONS.find((opt) => opt.key === groupBy) ?? GROUP_OPTIONS[0];
 
   const handleOpenCreate = () => {
     router.push("/(modals)/purchase");
@@ -144,6 +108,11 @@ export default function PurchasesScreen() {
     });
   };
 
+  const handleSelectPurchase = (purchase: PurchaseClient) => {
+    void hapticFeedback.selection();
+    setSelectedPurchaseId(purchase.id);
+  };
+
   return (
     <View className="flex-1 bg-background">
       {/* Header Fixo da Tela */}
@@ -151,19 +120,24 @@ export default function PurchasesScreen() {
         className="border-b border-border bg-card px-6 pb-4"
         style={{ paddingTop: Math.max(insets.top, 16) }}
       >
-        <View className="flex-row items-center justify-between">
-          <View>
+        <View className="flex-row items-center justify-between gap-2">
+          <View className="flex-1 min-w-0 pr-2">
             <View className="flex-row items-center gap-2">
               <Text className="text-2xl font-bold tracking-tight text-foreground">Compras</Text>
               <Badge variant="secondary" label={String(filteredPurchases.length)} />
             </View>
-            <Text className="text-sm text-muted-foreground mt-0.5">Compras - Agrupado por Dia</Text>
+            <Text className="text-sm text-muted-foreground mt-0.5" numberOfLines={1}>
+              Agrupado por {activeGroupOption.subtitleLabel}
+            </Text>
           </View>
 
-          <Button size="sm" className="flex-row items-center gap-1.5" onPress={handleOpenCreate}>
-            <Plus size={16} color="#ffffff" />
-            <Text className="text-sm font-semibold text-primary-foreground">Nova</Text>
-          </Button>
+          <View className="flex-row items-center gap-2 shrink-0">
+            <Button size="sm" className="flex-row items-center gap-1.5" onPress={handleOpenCreate}>
+              <Plus size={16} color="#ffffff" />
+              <Text className="text-sm font-semibold text-primary-foreground">Nova</Text>
+            </Button>
+            <HeaderSettingsMenu testID="purchases-header-settings" />
+          </View>
         </View>
       </View>
 
@@ -180,7 +154,7 @@ export default function PurchasesScreen() {
         </View>
       ) : null}
 
-      {/* Lista Principal com Filtros no Topo */}
+      {/* Lista Principal Focada em Compras */}
       {isLoading && purchases.length === 0 ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color="#3B82F6" />
@@ -188,10 +162,10 @@ export default function PurchasesScreen() {
       ) : (
         <FlatList
           data={groupedPurchases}
-          keyExtractor={(item) => item.dateKey}
+          keyExtractor={(item) => item.key}
           contentContainerStyle={{
             padding: 16,
-            gap: 14,
+            gap: 16,
             flexGrow: filteredPurchases.length === 0 ? 1 : undefined,
           }}
           refreshControl={
@@ -202,47 +176,7 @@ export default function PurchasesScreen() {
             />
           }
           ListHeaderComponent={
-            <View className="gap-4 mb-2">
-              {/* Card de Métricas Consolidadas */}
-              <View className="rounded-2xl border border-border bg-card p-4 shadow-sm gap-3">
-                <View className="flex-row items-center justify-between">
-                  <Text className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                    {isAllPeriods
-                      ? "Total Acumulado (Todos os períodos)"
-                      : `Gasto em ${MONTH_NAMES[selectedMonth - 1]} de ${selectedYear}`}
-                  </Text>
-                  <Text className="text-xs font-semibold text-muted-foreground">
-                    {metrics.totalCount} {metrics.totalCount === 1 ? "compra" : "compras"}
-                  </Text>
-                </View>
-
-                <Text className="text-3xl font-extrabold text-foreground tracking-tight tabular-nums">
-                  R$ {metrics.totalAmount.toFixed(2).replace(".", ",")}
-                </Text>
-
-                <View className="flex-row items-center justify-between border-t border-border/40 pt-2.5">
-                  <View className="flex-row items-center gap-1.5">
-                    <View className="h-2 w-2 rounded-full bg-emerald-500" />
-                    <Text className="text-xs text-muted-foreground">
-                      Quitado:{" "}
-                      <Text className="font-semibold text-foreground tabular-nums">
-                        R$ {metrics.paidAmount.toFixed(2).replace(".", ",")}
-                      </Text>
-                    </Text>
-                  </View>
-
-                  <View className="flex-row items-center gap-1.5">
-                    <View className="h-2 w-2 rounded-full bg-amber-500" />
-                    <Text className="text-xs text-muted-foreground">
-                      Pendente:{" "}
-                      <Text className="font-semibold text-foreground tabular-nums">
-                        R$ {metrics.pendingAmount.toFixed(2).replace(".", ",")}
-                      </Text>
-                    </Text>
-                  </View>
-                </View>
-              </View>
-
+            <View className="gap-3 mb-1">
               {/* Barra de Busca Textual */}
               <View className="flex-row items-center rounded-xl border border-border bg-card px-3 py-2.5 gap-2.5 shadow-sm">
                 <Search size={16} color="#71717a" />
@@ -252,222 +186,83 @@ export default function PurchasesScreen() {
                   placeholderTextColor="#71717a"
                   value={searchQuery}
                   onChangeText={setSearchQuery}
+                  testID="purchases-search-input"
                 />
                 {searchQuery.length > 0 && (
                   <Pressable
                     onPress={() => setSearchQuery("")}
                     className="h-5 w-5 items-center justify-center rounded-full bg-muted active:opacity-60"
+                    accessibilityLabel="Limpar busca"
                   >
                     <X size={12} color="#71717a" />
                   </Pressable>
                 )}
               </View>
 
-              {/* Seletor de Período (Todos os Períodos vs Mês/Ano) */}
+              {/* Filtro Rápido de Status */}
               <View className="flex-row items-center gap-2">
-                <Pressable
-                  onPress={() => setIsAllPeriods(!isAllPeriods)}
-                  className={`px-3 py-2 rounded-xl border flex-row items-center gap-1.5 active:opacity-70 ${
-                    isAllPeriods ? "border-primary bg-primary/10" : "border-border bg-card"
-                  }`}
-                >
-                  <Calendar size={14} color={isAllPeriods ? "#3B82F6" : "#71717a"} />
-                  <Text
-                    className={`text-xs font-bold ${
-                      isAllPeriods ? "text-primary" : "text-foreground"
-                    }`}
-                  >
-                    Todos os períodos
-                  </Text>
-                </Pressable>
-
-                {!isAllPeriods ? (
-                  <View className="flex-1 flex-row items-center justify-between rounded-xl border border-border bg-card px-2 py-1 shadow-sm">
+                {STATUS_FILTER_OPTIONS.map((option) => {
+                  const isSelected = statusFilter === option.key;
+                  return (
                     <Pressable
-                      onPress={handlePrevMonth}
-                      className="h-8 w-8 items-center justify-center rounded-lg bg-muted/60 active:opacity-60"
-                      accessibilityLabel="Mês anterior"
-                    >
-                      <ChevronLeft size={16} color="#71717a" />
-                    </Pressable>
-
-                    <Pressable
-                      onPress={() => setIsDatePickerOpen(true)}
-                      className="px-2 py-1 items-center justify-center active:opacity-70 rounded-lg"
+                      key={option.key}
+                      onPress={() => {
+                        void hapticFeedback.selection();
+                        setStatusFilter(option.key);
+                      }}
                       accessibilityRole="button"
-                      accessibilityLabel={`Selecionar período, atualmente ${MONTH_NAMES[selectedMonth - 1]} de ${selectedYear}`}
-                      testID="purchases-month-selector-title"
+                      accessibilityState={{ selected: isSelected }}
+                      testID={`purchases-status-filter-${option.key}`}
+                      className={`px-3.5 py-1.5 rounded-full border active:opacity-70 ${
+                        isSelected ? "border-primary bg-primary/10" : "border-border bg-card"
+                      }`}
                     >
-                      <Text className="text-xs font-bold text-foreground">
-                        {MONTH_NAMES[selectedMonth - 1]} {selectedYear}
+                      <Text
+                        className={`text-xs ${
+                          isSelected ? "font-bold text-primary" : "font-semibold text-foreground"
+                        }`}
+                      >
+                        {option.label}
                       </Text>
                     </Pressable>
-
-                    <Pressable
-                      onPress={handleNextMonth}
-                      className="h-8 w-8 items-center justify-center rounded-lg bg-muted/60 active:opacity-60"
-                      accessibilityLabel="Próximo mês"
-                    >
-                      <ChevronRight size={16} color="#71717a" />
-                    </Pressable>
-                  </View>
-                ) : null}
+                  );
+                })}
               </View>
 
-              {/* Chips de Filtro por Cartão */}
+              {/* Seletor Rápido de Agrupamento */}
               <View className="gap-1.5">
-                <View className="flex-row items-center justify-between">
-                  <View className="flex-row items-center gap-1.5">
-                    <CardIcon size={13} color="#71717a" />
-                    <Text className="text-xs font-semibold text-muted-foreground">
-                      Cartão de Crédito
-                    </Text>
-                  </View>
-                </View>
-
+                <Text className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Agrupar por
+                </Text>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
                 >
-                  {/* Opção Todos */}
-                  <Pressable
-                    onPress={() => setSelectedCardId("all")}
-                    className={`px-3 py-1.5 rounded-full border active:opacity-70 ${
-                      selectedCardId === "all"
-                        ? "border-primary bg-primary/10"
-                        : "border-border bg-card"
-                    }`}
-                  >
-                    <Text
-                      className={`text-xs font-bold ${
-                        selectedCardId === "all" ? "text-primary" : "text-foreground"
-                      }`}
-                    >
-                      Todos
-                    </Text>
-                  </Pressable>
-
-                  {/* Cartões Cadastrados */}
-                  {cards.map((c) => {
-                    const isSelected = selectedCardId === c.id;
+                  {GROUP_OPTIONS.map((option) => {
+                    const isSelected = groupBy === option.key;
+                    const IconComponent = option.icon;
                     return (
                       <Pressable
-                        key={c.id}
-                        onPress={() => setSelectedCardId(c.id)}
+                        key={option.key}
+                        onPress={() => {
+                          void hapticFeedback.selection();
+                          setGroupBy(option.key);
+                        }}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: isSelected }}
+                        testID={`purchases-group-by-${option.key}`}
                         className={`px-3 py-1.5 rounded-full border flex-row items-center gap-1.5 active:opacity-70 ${
                           isSelected ? "border-primary bg-primary/10" : "border-border bg-card"
                         }`}
                       >
-                        <View
-                          className="h-2.5 w-2.5 rounded-full"
-                          style={{ backgroundColor: c.color }}
-                        />
+                        <IconComponent size={13} color={isSelected ? "#007AFF" : "#71717a"} />
                         <Text
-                          className={`text-xs font-semibold ${
-                            isSelected ? "text-primary font-bold" : "text-foreground"
+                          className={`text-xs ${
+                            isSelected ? "font-bold text-primary" : "font-semibold text-foreground"
                           }`}
                         >
-                          {c.name}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-
-                  {/* Opção Sem Cartão (À vista / Débito) */}
-                  <Pressable
-                    onPress={() => setSelectedCardId("no-card")}
-                    className={`px-3 py-1.5 rounded-full border active:opacity-70 ${
-                      selectedCardId === "no-card"
-                        ? "border-primary bg-primary/10"
-                        : "border-border bg-card"
-                    }`}
-                  >
-                    <Text
-                      className={`text-xs font-semibold ${
-                        selectedCardId === "no-card" ? "text-primary font-bold" : "text-foreground"
-                      }`}
-                    >
-                      À Vista / Débito
-                    </Text>
-                  </Pressable>
-                </ScrollView>
-              </View>
-
-              {/* Chips de Filtro por Pessoa */}
-              <View className="gap-1.5">
-                <View className="flex-row items-center justify-between">
-                  <View className="flex-row items-center gap-1.5">
-                    <Users size={13} color="#71717a" />
-                    <Text className="text-xs font-semibold text-muted-foreground">
-                      Participante / Divisão
-                    </Text>
-                  </View>
-                </View>
-
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
-                >
-                  {/* Opção Todos */}
-                  <Pressable
-                    onPress={() => setSelectedPersonId("all")}
-                    className={`px-3 py-1.5 rounded-full border active:opacity-70 ${
-                      selectedPersonId === "all"
-                        ? "border-primary bg-primary/10"
-                        : "border-border bg-card"
-                    }`}
-                  >
-                    <Text
-                      className={`text-xs font-bold ${
-                        selectedPersonId === "all" ? "text-primary" : "text-foreground"
-                      }`}
-                    >
-                      Todas as pessoas
-                    </Text>
-                  </Pressable>
-
-                  {/* Opção Você (Titular) */}
-                  <Pressable
-                    onPress={() => setSelectedPersonId("user")}
-                    className={`px-3 py-1.5 rounded-full border flex-row items-center gap-1.5 active:opacity-70 ${
-                      selectedPersonId === "user"
-                        ? "border-primary bg-primary/10"
-                        : "border-border bg-card"
-                    }`}
-                  >
-                    <View className="h-2.5 w-2.5 rounded-full bg-blue-500" />
-                    <Text
-                      className={`text-xs font-semibold ${
-                        selectedPersonId === "user" ? "text-primary font-bold" : "text-foreground"
-                      }`}
-                    >
-                      Você (Titular)
-                    </Text>
-                  </Pressable>
-
-                  {/* Pessoas Cadastradas */}
-                  {people.map((p) => {
-                    const isSelected = selectedPersonId === p.id;
-                    return (
-                      <Pressable
-                        key={p.id}
-                        onPress={() => setSelectedPersonId(p.id)}
-                        className={`px-3 py-1.5 rounded-full border flex-row items-center gap-1.5 active:opacity-70 ${
-                          isSelected ? "border-primary bg-primary/10" : "border-border bg-card"
-                        }`}
-                      >
-                        <View
-                          className="h-2.5 w-2.5 rounded-full"
-                          style={{ backgroundColor: p.color }}
-                        />
-                        <Text
-                          className={`text-xs font-semibold ${
-                            isSelected ? "text-primary font-bold" : "text-foreground"
-                          }`}
-                        >
-                          {p.name}
+                          {option.label}
                         </Text>
                       </Pressable>
                     );
@@ -475,9 +270,9 @@ export default function PurchasesScreen() {
                 </ScrollView>
               </View>
 
-              {/* Barra de Limpeza de Filtros Ativos */}
+              {/* Barra Discreta de Limpeza de Filtros */}
               {hasActiveFilters ? (
-                <View className="flex-row items-center justify-between pt-1">
+                <View className="flex-row items-center justify-between pt-0.5">
                   <Text className="text-xs text-muted-foreground">
                     Exibindo {filteredPurchases.length} de {purchases.length} compras
                   </Text>
@@ -485,7 +280,7 @@ export default function PurchasesScreen() {
                     onPress={handleResetFilters}
                     className="flex-row items-center gap-1 active:opacity-70"
                   >
-                    <RotateCcw size={12} color="#3B82F6" />
+                    <RotateCcw size={12} color="#007AFF" />
                     <Text className="text-xs font-semibold text-primary">Limpar filtros</Text>
                   </Pressable>
                 </View>
@@ -503,7 +298,7 @@ export default function PurchasesScreen() {
               <Text className="text-sm text-muted-foreground text-center mt-1 mb-6">
                 {purchases.length === 0
                   ? "Registre suas compras à vista ou no crédito para acompanhar faturas e rateios."
-                  : "Tente ajustar os filtros de período, cartão ou participantes para localizar o lançamento."}
+                  : "Tente ajustar a busca ou o filtro de status para localizar a compra."}
               </Text>
 
               {purchases.length === 0 ? (
@@ -513,27 +308,43 @@ export default function PurchasesScreen() {
               )}
             </View>
           }
-          renderItem={({ item: dayGroup }) => (
-            <View className="gap-2.5 mb-2">
-              {/* Separador de Data / Header do Dia */}
-              <View className="flex-row items-center justify-between px-1 pt-1 pb-0.5">
-                <View className="flex-row items-baseline gap-2">
-                  <Text className="text-sm font-bold text-foreground tracking-tight">
-                    {dayGroup.title}
+          renderItem={({ item: group }) => (
+            <View className="gap-2.5">
+              {/* Cabeçalho do Grupo */}
+              <View className="flex-row items-center justify-between px-1 pt-1">
+                <View className="flex-row items-center gap-2 flex-1 min-w-0 pr-2">
+                  {group.accentColor ? (
+                    <View
+                      className="h-2.5 w-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: group.accentColor }}
+                    />
+                  ) : null}
+                  <Text
+                    numberOfLines={1}
+                    className="text-sm font-bold text-foreground tracking-tight"
+                  >
+                    {group.title}
                   </Text>
-                  <Text className="text-xs text-muted-foreground">{dayGroup.formattedDate}</Text>
+                  {group.subtitle ? (
+                    <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+                      {group.subtitle}
+                    </Text>
+                  ) : null}
+                  <Badge variant="installment" label={String(group.count)} />
                 </View>
-                <Text className="text-xs font-semibold text-muted-foreground tabular-nums">
-                  R$ {dayGroup.totalAmount.toFixed(2).replace(".", ",")}
+
+                <Text className="text-xs font-semibold text-muted-foreground tabular-nums shrink-0">
+                  R$ {group.totalAmount.toFixed(2).replace(".", ",")}
                 </Text>
               </View>
 
-              {/* Lista de Compras do Dia */}
+              {/* Compras do Grupo */}
               <View className="gap-2.5">
-                {dayGroup.purchases.map((purchase) => (
+                {group.purchases.map((purchase) => (
                   <PurchaseCard
-                    key={purchase.id}
+                    key={`${group.key}-${purchase.id}`}
                     purchase={purchase}
+                    onPress={handleSelectPurchase}
                     onPressEdit={handleOpenEdit}
                   />
                 ))}
@@ -543,16 +354,11 @@ export default function PurchasesScreen() {
         />
       )}
 
-      <DatePicker
-        visible={isDatePickerOpen}
-        value={new Date(selectedYear, selectedMonth - 1, 1)}
-        onChange={(date) => {
-          setSelectedMonth(date.getMonth() + 1);
-          setSelectedYear(date.getFullYear());
-        }}
-        onClose={() => setIsDatePickerOpen(false)}
-        title="Selecionar Período"
-        testID="purchases-month-date-picker"
+      <PurchaseQuickPaySheet
+        purchase={selectedPurchase}
+        onClose={() => setSelectedPurchaseId(null)}
+        onToggleSplitPaid={toggleSplitPaid}
+        onEditPurchase={handleOpenEdit}
       />
     </View>
   );

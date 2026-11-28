@@ -9,20 +9,9 @@ import {
   ScrollView,
 } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import {
-  Plus,
-  ShoppingBag,
-  CheckCircle2,
-  Clock,
-  LogOut,
-  AlertTriangle,
-  Users,
-  Sun,
-  Moon,
-} from "lucide-react-native";
+import { Plus, ShoppingBag, CheckCircle2, Clock, AlertTriangle, Users } from "lucide-react-native";
 import { useAuth } from "@/auth/hooks/use-auth";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useTheme } from "@/shared/hooks/useTheme";
 import { useDashboard } from "@/dashboard/hooks/use-dashboard";
 import { DashboardSplitItemClient } from "@/dashboard/types/dashboard.types";
 import { MonthSelector } from "@/dashboard/components/MonthSelector";
@@ -31,11 +20,25 @@ import { PersonSummaryCard } from "@/dashboard/components/PersonSummaryCard";
 import { Button } from "@/shared/components/Button";
 import { Badge } from "@/shared/components/Badge";
 import { AnimatedScaleFade } from "@/shared/components/AnimatedScaleFade";
+import { ConfirmationDialog } from "@/shared/components/ConfirmationDialog";
+import { HeaderSettingsMenu } from "@/shared/components/HeaderSettingsMenu";
+import { hapticFeedback } from "@/shared/utils/haptics";
+import { showToast } from "@/shared/utils/toast";
+
+type DashboardSplitRow = DashboardSplitItemClient & {
+  personName: string;
+  personColor: string;
+  isUser: boolean;
+};
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { user, logout } = useAuth();
-  const { isDark, toggleColorScheme } = useTheme();
+  const { user } = useAuth();
+  const [pendingToggleSplit, setPendingToggleSplit] = React.useState<DashboardSplitRow | null>(
+    null,
+  );
+  const [isConfirmingToggle, setIsConfirmingToggle] = React.useState(false);
+
   const {
     month,
     year,
@@ -57,9 +60,38 @@ export default function HomeScreen() {
     }, [fetchDashboard, month, year]),
   );
 
-  const handleLogout = async () => {
-    await logout();
-    router.replace("/(auth)/login");
+  const handleRequestToggleSplit = (item: DashboardSplitRow) => {
+    void hapticFeedback.selection();
+    setPendingToggleSplit(item);
+  };
+
+  const handleCloseConfirmDialog = () => {
+    if (isConfirmingToggle) return;
+    setPendingToggleSplit(null);
+  };
+
+  const handleConfirmToggleSplit = async () => {
+    if (!pendingToggleSplit || isConfirmingToggle) return;
+    setIsConfirmingToggle(true);
+    try {
+      const willBePaid = !pendingToggleSplit.isPaid;
+      await toggleSplitPaid(pendingToggleSplit.id, pendingToggleSplit.isPaid);
+      if (willBePaid) {
+        void hapticFeedback.notificationSuccess();
+        showToast.success("Parcela marcada como paga!");
+      } else {
+        showToast.success("Parcela marcada como pendente!");
+      }
+      setPendingToggleSplit(null);
+    } catch (err: unknown) {
+      void hapticFeedback.notificationError();
+      showToast.error(
+        "Erro ao atualizar status da parcela",
+        err instanceof Error ? err.message : undefined,
+      );
+    } finally {
+      setIsConfirmingToggle(false);
+    }
   };
 
   // Coleta as parcelas filtradas com base na pessoa selecionada
@@ -111,15 +143,15 @@ export default function HomeScreen() {
         className="border-b border-border bg-card px-6 pb-4"
         style={{ paddingTop: Math.max(insets.top, 16) }}
       >
-        <View className="flex-row items-center justify-between">
-          <View>
-            <Text className="text-sm font-medium text-muted-foreground">
+        <View className="flex-row items-center justify-between gap-2">
+          <View className="flex-1 min-w-0 pr-2">
+            <Text className="text-sm font-medium text-muted-foreground" numberOfLines={1}>
               Olá, {user?.name || "Usuário"}
             </Text>
             <Text className="text-2xl font-bold tracking-tight text-foreground">Dashboard</Text>
           </View>
 
-          <View className="flex-row items-center gap-2">
+          <View className="flex-row items-center gap-2 shrink-0">
             <Button
               size="sm"
               className="flex-row items-center gap-1.5"
@@ -129,21 +161,7 @@ export default function HomeScreen() {
               <Text className="text-sm font-semibold text-primary-foreground">Nova Compra</Text>
             </Button>
 
-            <Pressable
-              onPress={toggleColorScheme}
-              className="h-9 w-9 items-center justify-center rounded-xl bg-muted active:scale-95 active:opacity-70"
-              accessibilityLabel={isDark ? "Mudar para modo claro" : "Mudar para modo escuro"}
-            >
-              {isDark ? <Sun size={16} color="#FF9500" /> : <Moon size={16} color="#71717a" />}
-            </Pressable>
-
-            <Pressable
-              onPress={handleLogout}
-              className="h-9 w-9 items-center justify-center rounded-xl bg-muted active:scale-95 active:opacity-70"
-              accessibilityLabel="Sair"
-            >
-              <LogOut size={16} color="#71717a" />
-            </Pressable>
+            <HeaderSettingsMenu testID="home-header-settings" />
           </View>
         </View>
       </View>
@@ -219,10 +237,8 @@ export default function HomeScreen() {
                     {/* Botão "Todos" */}
                     <Pressable
                       onPress={() => setSelectedPersonId("all")}
-                      className={`h-auto w-32 justify-between rounded-2xl border p-3.5 shadow-sm active:scale-[0.98] active:opacity-80 ${
-                        selectedPersonId === "all"
-                          ? "border-primary bg-primary/10 shadow-md"
-                          : "border-border/70 bg-card"
+                      className={`h-auto w-32 justify-between rounded-2xl border bg-card p-3.5 shadow-sm active:scale-[0.98] active:opacity-80 ${
+                        selectedPersonId === "all" ? "border-primary shadow-md" : "border-border/70"
                       }`}
                     >
                       <View className="flex-row items-center gap-1.5">
@@ -306,7 +322,13 @@ export default function HomeScreen() {
 
             return (
               <AnimatedScaleFade duration={180}>
-                <View className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm gap-3">
+                <Pressable
+                  onPress={() => handleRequestToggleSplit(item)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${item.purchaseDescription}, ${item.isPaid ? "Pago" : item.isOverdue ? "Vencido" : "Pendente"}. Toque para alterar o status`}
+                  testID={`dashboard-split-card-${item.id}`}
+                  className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm gap-3 active:scale-[0.99] active:opacity-90"
+                >
                   <View className="flex-row items-start justify-between">
                     <View className="flex-1 pr-2">
                       <View className="flex-row items-center gap-2">
@@ -346,7 +368,10 @@ export default function HomeScreen() {
                     </Text>
 
                     <Pressable
-                      onPress={() => toggleSplitPaid(item.id, item.isPaid)}
+                      onPress={() => handleRequestToggleSplit(item)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Alterar status de pagamento de ${item.purchaseDescription}`}
+                      testID={`dashboard-split-status-${item.id}`}
                       className="active:scale-95 active:opacity-70"
                     >
                       {item.isPaid ? (
@@ -367,12 +392,28 @@ export default function HomeScreen() {
                       )}
                     </Pressable>
                   </View>
-                </View>
+                </Pressable>
               </AnimatedScaleFade>
             );
           }}
         />
       )}
+
+      <ConfirmationDialog
+        isOpen={Boolean(pendingToggleSplit)}
+        onClose={handleCloseConfirmDialog}
+        onConfirm={handleConfirmToggleSplit}
+        isLoading={isConfirmingToggle}
+        title={pendingToggleSplit?.isPaid ? "Reabrir parcela" : "Confirmar pagamento"}
+        description={
+          pendingToggleSplit
+            ? `Deseja marcar "${pendingToggleSplit.purchaseDescription}" (${pendingToggleSplit.personName} • Parc. ${pendingToggleSplit.installmentNumber}/${pendingToggleSplit.totalInstallments} — R$ ${pendingToggleSplit.amount.toFixed(2).replace(".", ",")}) como ${pendingToggleSplit.isPaid ? "pendente" : "paga"}?`
+            : undefined
+        }
+        confirmLabel={pendingToggleSplit?.isPaid ? "Reabrir" : "Pagar"}
+        confirmVariant={pendingToggleSplit?.isPaid ? "default" : "success"}
+        testID="dashboard-toggle-confirmation-dialog"
+      />
     </View>
   );
 }

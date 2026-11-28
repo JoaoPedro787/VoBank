@@ -8,6 +8,9 @@ jest.mock("@expo/ui", () => {
   const Host = ({ children, ...props }: any) =>
     ReactMod.createElement(View, { testID: "expo-ui-host", ...props }, children);
 
+  const RNHostView = ({ children, ...props }: any) =>
+    ReactMod.createElement(View, { testID: "expo-ui-rn-host-view", ...props }, children);
+
   const Button = ({ label, children, onPress, disabled, ...props }: any) =>
     ReactMod.createElement(
       Pressable,
@@ -56,6 +59,7 @@ jest.mock("@expo/ui", () => {
 
   return {
     Host,
+    RNHostView,
     Button,
     TextInput,
     Switch,
@@ -167,5 +171,45 @@ jest.mock("@expo/ui/jetpack-compose", () => {
     Button,
     TextButton,
     Text,
+  };
+});
+
+// Mock sonner-native
+jest.mock("sonner-native", () => {
+  const ReactMod = require("react");
+  const { View } = require("react-native");
+
+  const Toaster = (props: any) =>
+    ReactMod.createElement(View, { testID: "sonner-native-toaster", ...props });
+
+  const toastMock = jest.fn((_message?: string, _options?: any) => "toast-id-default");
+  (toastMock as any).success = jest.fn((_message?: string, _options?: any) => "toast-id-success");
+  (toastMock as any).error = jest.fn((_message?: string, _options?: any) => "toast-id-error");
+  (toastMock as any).info = jest.fn((_message?: string, _options?: any) => "toast-id-info");
+  (toastMock as any).warning = jest.fn((_message?: string, _options?: any) => "toast-id-warning");
+  (toastMock as any).dismiss = jest.fn((id?: string | number) => id);
+  (toastMock as any).custom = jest.fn(() => "toast-id-custom");
+  (toastMock as any).promise = jest.fn(() => "toast-id-promise");
+  (toastMock as any).loading = jest.fn(() => "toast-id-loading");
+  (toastMock as any).wiggle = jest.fn();
+
+  return {
+    Toaster,
+    toast: toastMock,
+  };
+});
+
+// Mock expo-secure-store in-memory
+jest.mock("expo-secure-store", () => {
+  const store = new Map<string, string>();
+  return {
+    getItemAsync: jest.fn(async (key: string) => store.get(key) ?? null),
+    setItemAsync: jest.fn(async (key: string, value: string) => {
+      store.set(key, value);
+    }),
+    deleteItemAsync: jest.fn(async (key: string) => {
+      store.delete(key);
+    }),
+    isAvailableAsync: jest.fn(async () => true),
   };
 });

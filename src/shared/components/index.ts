@@ -8,3 +8,6 @@ export * from "./ModalSheet";
 export * from "./Switch";
 export * from "./DatePicker";
 export * from "./DeleteConfirmationDialog";
+export * from "./ConfirmationDialog";
+export * from "./HeaderSettingsMenu";
+export * from "./Logo";
