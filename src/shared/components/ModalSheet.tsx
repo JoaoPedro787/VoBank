@@ -57,6 +57,7 @@ export function ModalSheetBody({
   contentContainerStyle,
   showsVerticalScrollIndicator = false,
   keyboardShouldPersistTaps = "handled",
+  automaticallyAdjustKeyboardInsets = Platform.OS === "ios",
   ...props
 }: ModalSheetBodyProps) {
   return (
@@ -65,6 +66,7 @@ export function ModalSheetBody({
       contentContainerClassName={cn("p-5 gap-4", contentContainerClassName)}
       contentContainerStyle={contentContainerStyle}
       keyboardShouldPersistTaps={keyboardShouldPersistTaps}
+      automaticallyAdjustKeyboardInsets={automaticallyAdjustKeyboardInsets}
       showsVerticalScrollIndicator={showsVerticalScrollIndicator}
       {...props}
     >
@@ -124,10 +126,7 @@ export function ModalSheetRoot({
           showDragIndicator={showGrabHandle}
         >
           <View className={cn("flex-1 bg-background", className)} {...props}>
-            <KeyboardAvoidingView
-              behavior={Platform.OS === "ios" ? "padding" : undefined}
-              className="flex-1"
-            >
+            <KeyboardAvoidingView behavior="padding" className="flex-1">
               {children}
             </KeyboardAvoidingView>
           </View>
@@ -138,10 +137,7 @@ export function ModalSheetRoot({
 
   return (
     <View className={cn("flex-1 bg-background", className)} {...props}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        className="flex-1"
-      >
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
         {Platform.OS === "android" && showGrabHandle ? <ModalGrabHandle className="py-2" /> : null}
         {children}
       </KeyboardAvoidingView>
