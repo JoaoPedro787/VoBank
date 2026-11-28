@@ -1,12 +1,20 @@
 import * as React from "react";
-import { View, Text, ScrollView, Pressable, KeyboardAvoidingView, Platform } from "react-native";
-import { Host, BottomSheet as ExpoUIBottomSheet } from "@expo/ui";
+import {
+  View,
+  Text,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  useColorScheme,
+  useWindowDimensions,
+} from "react-native";
+import { BottomSheet as ExpoUIBottomSheet, RNHostView } from "@expo/ui";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { router } from "expo-router";
-import { X } from "lucide-react-native";
 import { cn } from "@/shared/lib/utils";
-import { hapticFeedback } from "@/shared/utils/haptics";
+import { NAV_THEME } from "@/shared/constants/colors";
 import { ModalGrabHandle } from "./ModalGrabHandle";
+
+const ModalSheetControlledContext = React.createContext(false);
 
 export interface ModalSheetHeaderProps extends React.ComponentPropsWithoutRef<typeof View> {
   title?: string;
@@ -19,52 +27,28 @@ export interface ModalSheetHeaderProps extends React.ComponentPropsWithoutRef<ty
 export function ModalSheetHeader({
   title,
   subtitle,
-  onClose,
-  showCloseButton = true,
+  onClose: _onClose,
+  showCloseButton: _showCloseButton,
   children,
   className,
   ...props
 }: ModalSheetHeaderProps) {
-  const handleClose = () => {
-    void hapticFeedback.impactLight();
-    if (onClose) {
-      onClose();
-    } else {
-      router.back();
-    }
-  };
-
   return (
     <View className={cn("border-b border-border/60 px-5 pb-3 pt-3", className)} {...props}>
-      <View className="flex-row items-center justify-between gap-3">
-        <View className="flex-1">
-          {title ? (
-            <Text
-              className="text-xl font-bold tracking-tight text-foreground"
-              numberOfLines={1}
-              accessibilityRole="header"
-            >
-              {title}
-            </Text>
-          ) : null}
-          {subtitle ? (
-            <Text className="mt-0.5 text-xs text-muted-foreground" numberOfLines={2}>
-              {subtitle}
-            </Text>
-          ) : null}
-        </View>
-
-        {showCloseButton ? (
-          <Pressable
-            accessibilityLabel="Fechar modal"
-            accessibilityRole="button"
-            className="h-8 w-8 items-center justify-center rounded-full bg-muted/60 active:bg-muted"
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            onPress={handleClose}
-            testID="modal-sheet-close-button"
+      <View>
+        {title ? (
+          <Text
+            className="text-xl font-bold tracking-tight text-foreground"
+            numberOfLines={1}
+            accessibilityRole="header"
           >
-            <X size={16} className="text-muted-foreground" color="#8E8E93" />
-          </Pressable>
+            {title}
+          </Text>
+        ) : null}
+        {subtitle ? (
+          <Text className="mt-0.5 text-xs text-muted-foreground" numberOfLines={2}>
+            {subtitle}
+          </Text>
         ) : null}
       </View>
       {children}
@@ -82,16 +66,26 @@ export function ModalSheetBody({
   className,
   contentContainerClassName,
   contentContainerStyle,
+  style,
   showsVerticalScrollIndicator = false,
   keyboardShouldPersistTaps = "handled",
+  automaticallyAdjustKeyboardInsets = Platform.OS === "ios",
   ...props
 }: ModalSheetBodyProps) {
+  const isControlledSheet = React.useContext(ModalSheetControlledContext);
+  const { height: windowHeight } = useWindowDimensions();
+
   return (
     <ScrollView
-      className={cn("flex-1", className)}
+      className={cn(isControlledSheet ? "w-full" : "flex-1", className)}
+      style={[
+        isControlledSheet ? { flexGrow: 0, maxHeight: Math.round(windowHeight * 0.56) } : undefined,
+        style,
+      ]}
       contentContainerClassName={cn("p-5 gap-4", contentContainerClassName)}
       contentContainerStyle={contentContainerStyle}
       keyboardShouldPersistTaps={keyboardShouldPersistTaps}
+      automaticallyAdjustKeyboardInsets={automaticallyAdjustKeyboardInsets}
       showsVerticalScrollIndicator={showsVerticalScrollIndicator}
       {...props}
     >
@@ -141,35 +135,35 @@ export function ModalSheetRoot({
   className,
   ...props
 }: ModalSheetProps) {
+  const colorScheme = useColorScheme();
+  const containerColor =
+    colorScheme === "dark" ? NAV_THEME.dark.background : NAV_THEME.light.background;
+
   if (isPresented !== undefined) {
     return (
-      <Host matchContents={false}>
+      <ModalSheetControlledContext.Provider value={true}>
         <ExpoUIBottomSheet
           isPresented={isPresented}
           onDismiss={onDismiss ?? (() => {})}
           snapPoints={snapPoints}
           showDragIndicator={showGrabHandle}
+          contentPadding={0}
+          containerColor={containerColor}
         >
-          <View className={cn("flex-1 bg-background", className)} {...props}>
-            <KeyboardAvoidingView
-              behavior={Platform.OS === "ios" ? "padding" : undefined}
-              className="flex-1"
-            >
+          <RNHostView matchContents={{ vertical: true }}>
+            <View className={cn("w-full bg-background", className)} {...props}>
               {children}
-            </KeyboardAvoidingView>
-          </View>
+            </View>
+          </RNHostView>
         </ExpoUIBottomSheet>
-      </Host>
+      </ModalSheetControlledContext.Provider>
     );
   }
 
   return (
     <View className={cn("flex-1 bg-background", className)} {...props}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        className="flex-1"
-      >
-        {showGrabHandle ? <ModalGrabHandle className="py-2" /> : null}
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
+        {Platform.OS === "android" && showGrabHandle ? <ModalGrabHandle className="py-2" /> : null}
         {children}
       </KeyboardAvoidingView>
     </View>

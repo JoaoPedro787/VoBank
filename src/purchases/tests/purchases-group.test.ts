@@ -1,4 +1,4 @@
-import { groupPurchasesByDay } from "../utils/purchases-group";
+import { groupPurchases, groupPurchasesByDay } from "../utils/purchases-group";
 import { PurchaseClient } from "../types/purchases.types";
 
 describe("groupPurchasesByDay", () => {
@@ -78,5 +78,180 @@ describe("groupPurchasesByDay", () => {
     const groups = groupPurchasesByDay(purchases, { referenceDate });
 
     expect(groups.map((g) => g.dateKey)).toEqual(["2026-03-15", "2026-02-15", "2026-01-01"]);
+  });
+});
+
+describe("groupPurchases (multi-criteria)", () => {
+  const referenceDate = new Date("2026-04-15T12:00:00Z");
+
+  const samplePurchases: PurchaseClient[] = [
+    {
+      id: "pur-overdue",
+      userId: "u1",
+      creditCardId: "card-inter",
+      description: "Cinema",
+      totalAmount: "80.00",
+      purchaseDate: "2026-03-15T12:00:00Z",
+      paymentMethod: "credit",
+      totalInstallments: 1,
+      createdAt: "",
+      updatedAt: "",
+      creditCard: {
+        id: "card-inter",
+        name: "Inter",
+        flag: "mastercard",
+        color: "#ff7a00",
+        closingDay: 10,
+        dueDay: 20,
+      },
+      installments: [
+        {
+          id: "inst-1",
+          purchaseId: "pur-overdue",
+          installmentNumber: 1,
+          amount: "80.00",
+          dueDate: "2026-04-05T12:00:00Z",
+          billingMonth: 4,
+          billingYear: 2026,
+          createdAt: "",
+          updatedAt: "",
+          splits: [
+            {
+              id: "sp-1",
+              installmentId: "inst-1",
+              personId: null,
+              amount: "40.00",
+              isPaid: false,
+              createdAt: "",
+              updatedAt: "",
+            },
+            {
+              id: "sp-2",
+              installmentId: "inst-1",
+              personId: "p-maria",
+              amount: "40.00",
+              isPaid: false,
+              createdAt: "",
+              updatedAt: "",
+              person: { id: "p-maria", name: "Maria", color: "#34C759" },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "pur-pending",
+      userId: "u1",
+      creditCardId: "card-nubank",
+      description: "Mercado",
+      totalAmount: "150.00",
+      purchaseDate: "2026-04-10T12:00:00Z",
+      paymentMethod: "credit",
+      totalInstallments: 1,
+      createdAt: "",
+      updatedAt: "",
+      creditCard: {
+        id: "card-nubank",
+        name: "Nubank",
+        flag: "mastercard",
+        color: "#820AD1",
+        closingDay: 25,
+        dueDay: 5,
+      },
+      installments: [
+        {
+          id: "inst-2",
+          purchaseId: "pur-pending",
+          installmentNumber: 1,
+          amount: "150.00",
+          dueDate: "2026-05-05T12:00:00Z",
+          billingMonth: 5,
+          billingYear: 2026,
+          createdAt: "",
+          updatedAt: "",
+          splits: [
+            {
+              id: "sp-3",
+              installmentId: "inst-2",
+              personId: null,
+              amount: "150.00",
+              isPaid: false,
+              createdAt: "",
+              updatedAt: "",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "pur-paid",
+      userId: "u1",
+      creditCardId: null,
+      description: "Café",
+      totalAmount: "20.00",
+      purchaseDate: "2026-04-12T12:00:00Z",
+      paymentMethod: "debit",
+      totalInstallments: 1,
+      createdAt: "",
+      updatedAt: "",
+      installments: [
+        {
+          id: "inst-3",
+          purchaseId: "pur-paid",
+          installmentNumber: 1,
+          amount: "20.00",
+          dueDate: "2026-04-12T12:00:00Z",
+          billingMonth: 4,
+          billingYear: 2026,
+          createdAt: "",
+          updatedAt: "",
+          splits: [
+            {
+              id: "sp-4",
+              installmentId: "inst-3",
+              personId: null,
+              amount: "20.00",
+              isPaid: true,
+              createdAt: "",
+              updatedAt: "",
+            },
+          ],
+        },
+      ],
+    },
+  ];
+
+  it("should group by status in priority order (Vencidas -> Pendentes -> Pagas) and omit empty buckets", () => {
+    const groups = groupPurchases(samplePurchases, "status", { referenceDate });
+    expect(groups.map((g) => g.title)).toEqual(["Vencidas", "Pendentes", "Pagas"]);
+    expect(groups[0].purchases.map((p) => p.id)).toEqual(["pur-overdue"]);
+    expect(groups[1].purchases.map((p) => p.id)).toEqual(["pur-pending"]);
+    expect(groups[2].purchases.map((p) => p.id)).toEqual(["pur-paid"]);
+
+    const onlyPaid = groupPurchases([samplePurchases[2]], "status", { referenceDate });
+    expect(onlyPaid).toHaveLength(1);
+    expect(onlyPaid[0].title).toBe("Pagas");
+  });
+
+  it("should group by date using PurchaseGroup format", () => {
+    const groups = groupPurchases(samplePurchases, "date", { referenceDate });
+    expect(groups.map((g) => g.key)).toEqual(["2026-04-12", "2026-04-10", "2026-03-15"]);
+    expect(groups[0].count).toBe(1);
+    expect(groups[0].totalAmount).toBe(20);
+  });
+
+  it("should group by card and payment method", () => {
+    const groups = groupPurchases(samplePurchases, "card", { referenceDate });
+    expect(groups.map((g) => g.title)).toEqual(["Inter", "Nubank", "Débito"]);
+    expect(groups[0].subtitle).toBe("MASTERCARD");
+    expect(groups[0].accentColor).toBe("#ff7a00");
+  });
+
+  it("should group by person placing titular first and including split purchases under each participant", () => {
+    const groups = groupPurchases(samplePurchases, "person", { referenceDate });
+    expect(groups.map((g) => g.title)).toEqual(["Você (Titular)", "Maria"]);
+    expect(groups[0].count).toBe(3);
+    expect(groups[1].count).toBe(1);
+    expect(groups[1].purchases[0].id).toBe("pur-overdue");
   });
 });

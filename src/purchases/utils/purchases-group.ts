@@ -1,4 +1,18 @@
 import { PurchaseClient } from "../types/purchases.types";
+import { getPurchasePaymentSummary, PurchaseStatusCategory } from "./purchase-status";
+
+export type PurchaseGroupBy = "status" | "date" | "card" | "person";
+
+export interface PurchaseGroup {
+  key: string;
+  title: string;
+  subtitle?: string;
+  accentColor?: string;
+  statusCategory?: PurchaseStatusCategory;
+  count: number;
+  totalAmount: number;
+  purchases: PurchaseClient[];
+}
 
 export interface PurchaseDayGroup {
   dateKey: string;
@@ -128,4 +142,224 @@ export function groupPurchasesByDay(
       purchases: group.purchases,
     };
   });
+}
+
+function getPurchaseTimestamp(purchase: PurchaseClient): number {
+  const time = new Date(purchase.purchaseDate).getTime();
+  return Number.isNaN(time) ? 0 : time;
+}
+
+function sortPurchasesRecentFirst(list: PurchaseClient[]): PurchaseClient[] {
+  return [...list].sort((a, b) => getPurchaseTimestamp(b) - getPurchaseTimestamp(a));
+}
+
+function sumPurchaseAmounts(list: PurchaseClient[]): number {
+  const sum = list.reduce((acc, p) => acc + (Number(p.totalAmount) || 0), 0);
+  return Math.round(sum * 100) / 100;
+}
+
+const STATUS_GROUP_META: Array<{
+  category: PurchaseStatusCategory;
+  title: string;
+  accentColor: string;
+}> = [
+  { category: "overdue", title: "Vencidas", accentColor: "#FF3B30" },
+  { category: "pending", title: "Pendentes", accentColor: "#FF9500" },
+  { category: "paid", title: "Pagas", accentColor: "#34C759" },
+];
+
+/**
+ * Agrupa compras conforme o critério selecionado ("status" | "date" | "card" | "person"),
+ * omitindo grupos vazios e preservando ordenação consistente.
+ */
+export function groupPurchases(
+  purchases: PurchaseClient[],
+  groupBy: PurchaseGroupBy,
+  options?: GroupPurchasesOptions,
+): PurchaseGroup[] {
+  if (!purchases || purchases.length === 0) {
+    return [];
+  }
+
+  if (groupBy === "date") {
+    return groupPurchasesByDay(purchases, options).map((dayGroup) => ({
+      key: dayGroup.dateKey,
+      title: dayGroup.title,
+      subtitle: dayGroup.formattedDate,
+      count: dayGroup.purchases.length,
+      totalAmount: dayGroup.totalAmount,
+      purchases: sortPurchasesRecentFirst(dayGroup.purchases),
+    }));
+  }
+
+  if (groupBy === "status") {
+    const buckets: Record<PurchaseStatusCategory, PurchaseClient[]> = {
+      overdue: [],
+      pending: [],
+      paid: [],
+    };
+
+    for (const purchase of purchases) {
+      const summary = getPurchasePaymentSummary(purchase, options?.referenceDate);
+      buckets[summary.category].push(purchase);
+    }
+
+    return STATUS_GROUP_META.filter((meta) => buckets[meta.category].length > 0).map((meta) => {
+      const sorted = sortPurchasesRecentFirst(buckets[meta.category]);
+      return {
+        key: `status-${meta.category}`,
+        title: meta.title,
+        accentColor: meta.accentColor,
+        statusCategory: meta.category,
+        count: sorted.length,
+        totalAmount: sumPurchaseAmounts(sorted),
+        purchases: sorted,
+      };
+    });
+  }
+
+  if (groupBy === "card") {
+    const cardBuckets = new Map<
+      string,
+      {
+        title: string;
+        subtitle?: string;
+        accentColor: string;
+        rank: number;
+        items: PurchaseClient[];
+      }
+    >();
+
+    for (const purchase of purchases) {
+      let key: string;
+      let title: string;
+      let subtitle: string | undefined;
+      let accentColor: string;
+      let rank: number;
+
+      if (purchase.paymentMethod === "credit" && purchase.creditCard) {
+        key = `card-${purchase.creditCard.id}`;
+        title = purchase.creditCard.name;
+        subtitle = purchase.creditCard.flag.toUpperCase();
+        accentColor = purchase.creditCard.color;
+        rank = 0;
+      } else if (purchase.paymentMethod === "debit") {
+        key = "method-debit";
+        title = "Débito";
+        accentColor = "#10B981";
+        rank = 1;
+      } else {
+        key = "method-cash";
+        title = "À Vista";
+        accentColor = "#F59E0B";
+        rank = 2;
+      }
+
+      const existing = cardBuckets.get(key);
+      if (existing) {
+        existing.items.push(purchase);
+      } else {
+        cardBuckets.set(key, {
+          title,
+          subtitle,
+          accentColor,
+          rank,
+          items: [purchase],
+        });
+      }
+    }
+
+    return Array.from(cardBuckets.entries())
+      .sort(([, a], [, b]) =>
+        a.rank !== b.rank ? a.rank - b.rank : a.title.localeCompare(b.title),
+      )
+      .map(([key, bucket]) => {
+        const sorted = sortPurchasesRecentFirst(bucket.items);
+        return {
+          key,
+          title: bucket.title,
+          subtitle: bucket.subtitle,
+          accentColor: bucket.accentColor,
+          count: sorted.length,
+          totalAmount: sumPurchaseAmounts(sorted),
+          purchases: sorted,
+        };
+      });
+  }
+
+  // groupBy === "person"
+  const personBuckets = new Map<
+    string,
+    { title: string; accentColor: string; isUser: boolean; items: PurchaseClient[] }
+  >();
+
+  const addToPersonBucket = (
+    key: string,
+    title: string,
+    accentColor: string,
+    isUser: boolean,
+    purchase: PurchaseClient,
+  ) => {
+    const existing = personBuckets.get(key);
+    if (existing) {
+      if (!existing.items.some((item) => item.id === purchase.id)) {
+        existing.items.push(purchase);
+      }
+    } else {
+      personBuckets.set(key, { title, accentColor, isUser, items: [purchase] });
+    }
+  };
+
+  for (const purchase of purchases) {
+    let foundAnySplit = false;
+
+    if (purchase.installments && purchase.installments.length > 0) {
+      for (const inst of purchase.installments) {
+        if (!inst.splits || inst.splits.length === 0) continue;
+        for (const split of inst.splits) {
+          foundAnySplit = true;
+          if (!split.personId) {
+            addToPersonBucket("person-user", "Você (Titular)", "#3B82F6", true, purchase);
+          } else if (split.person) {
+            addToPersonBucket(
+              `person-${split.person.id}`,
+              split.person.name,
+              split.person.color,
+              false,
+              purchase,
+            );
+          } else {
+            addToPersonBucket(
+              `person-${split.personId}`,
+              "Participante",
+              "#71717a",
+              false,
+              purchase,
+            );
+          }
+        }
+      }
+    }
+
+    if (!foundAnySplit) {
+      addToPersonBucket("person-user", "Você (Titular)", "#3B82F6", true, purchase);
+    }
+  }
+
+  return Array.from(personBuckets.entries())
+    .sort(([, a], [, b]) => {
+      if (a.isUser !== b.isUser) return a.isUser ? -1 : 1;
+      return a.title.localeCompare(b.title);
+    })
+    .map(([key, bucket]) => {
+      const sorted = sortPurchasesRecentFirst(bucket.items);
+      return {
+        key,
+        title: bucket.title,
+        accentColor: bucket.accentColor,
+        count: sorted.length,
+        totalAmount: sumPurchaseAmounts(sorted),
+        purchases: sorted,
+      };
+    });
 }
