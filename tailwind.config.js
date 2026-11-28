@@ -1,3 +1,5 @@
+const { hairlineWidth } = require("nativewind/theme");
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   darkMode: "class",
@@ -13,6 +15,7 @@ module.exports = {
         foreground: "hsl(var(--foreground))",
         primary: {
           DEFAULT: "hsl(var(--primary))",
+          hover: "hsl(var(--primary-hover))",
           foreground: "hsl(var(--primary-foreground))",
         },
         secondary: {
@@ -35,6 +38,7 @@ module.exports = {
           DEFAULT: "hsl(var(--popover))",
           foreground: "hsl(var(--popover-foreground))",
         },
+        elevated: "hsl(var(--popover))",
         card: {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
@@ -47,25 +51,17 @@ module.exports = {
           DEFAULT: "hsl(var(--warning))",
           foreground: "hsl(var(--warning-foreground))",
         },
-        cupertino: {
-          blue: "#007AFF",
-          indigo: "#5856D6",
-          mint: "#34C759",
-          amber: "#FF9500",
-          coral: "#FF3B30",
-          canvas: {
-            light: "#F2F2F7",
-            dark: "#000000",
-          },
-          card: {
-            light: "#FFFFFF",
-            dark: "#1C1C1E",
-          },
-          surface: {
-            light: "#E5E5EA",
-            dark: "#2C2C2E",
-          },
-        },
+      },
+      fontFamily: {
+        sans: ["Switzer-Regular"],
+        "sans-medium": ["Switzer-Medium"],
+        "sans-semibold": ["Switzer-Semibold"],
+        "sans-bold": ["Switzer-Bold"],
+        heading: ["CabinetGrotesk-Bold"],
+        "heading-extrabold": ["CabinetGrotesk-Extrabold"],
+      },
+      borderWidth: {
+        hairline: hairlineWidth(),
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -75,5 +71,5 @@ module.exports = {
       },
     },
   },
-  plugins: [],
+  plugins: [require("tailwindcss-animate")],
 };
