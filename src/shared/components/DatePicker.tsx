@@ -1,10 +1,14 @@
 import * as React from "react";
-import { View, Text, Pressable, Modal, Platform, KeyboardAvoidingView } from "react-native";
+import { Calendar } from "@/shared/components/Calendar";
+import { Button } from "@/shared/components/ui/button";
 import {
-  DateTimePicker,
-  type DateTimePickerEvent,
-  type DateTimePickerChangeEvent,
-} from "@expo/ui/community/datetime-picker";
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/components/ui/dialog";
+import { Text } from "@/shared/components/ui/text";
 import { hapticFeedback } from "@/shared/utils/haptics";
 
 export interface DatePickerProps {
@@ -16,15 +20,15 @@ export interface DatePickerProps {
   visible?: boolean;
   /** Callback acionado ao fechar ou dispensar o seletor */
   onClose?: () => void;
-  /** Modo do seletor nativo */
+  /** Modo de compatibilidade */
   mode?: "date" | "time" | "datetime";
   /** Data mínima selecionável */
   minimumDate?: Date;
   /** Data máxima selecionável */
   maximumDate?: Date;
-  /** Título exibido no cabeçalho do modal */
+  /** Título exibido no cabeçalho do diálogo */
   title?: string;
-  /** Estilo de exibição visual ('default' | 'spinner' | 'compact' | 'inline') */
+  /** Estilo de exibição visual (compatibilidade) */
   display?: "default" | "spinner" | "compact" | "inline";
   /** Identificador para testes automatizados */
   testID?: string;
@@ -35,11 +39,9 @@ export function DatePicker({
   onChange,
   visible,
   onClose,
-  mode = "date",
   minimumDate,
   maximumDate,
   title = "Selecionar Data",
-  display = "inline",
   testID = "date-picker",
 }: DatePickerProps) {
   const [tempDate, setTempDate] = React.useState<Date>(value);
@@ -48,54 +50,13 @@ export function DatePicker({
     setTempDate(value);
   }, [value, visible]);
 
-  if (Platform.OS === "android") {
-    if (visible === false) return null;
-    return (
-      <DateTimePicker
-        value={value}
-        mode={mode}
-        minimumDate={minimumDate}
-        maximumDate={maximumDate}
-        display={display}
-        presentation={visible !== undefined ? "dialog" : "inline"}
-        onValueChange={(_event: DateTimePickerChangeEvent, selectedDate?: Date) => {
-          if (selectedDate) {
-            onChange(selectedDate);
-          }
-          onClose?.();
-        }}
-        onChange={(_event: DateTimePickerEvent, selectedDate?: Date) => {
-          if (selectedDate) {
-            onChange(selectedDate);
-          }
-          onClose?.();
-        }}
-        onDismiss={() => {
-          onClose?.();
-        }}
-        testID={testID}
-      />
-    );
-  }
-
   if (visible === undefined) {
     return (
-      <DateTimePicker
+      <Calendar
         value={value}
-        mode={mode}
+        onChange={onChange}
         minimumDate={minimumDate}
         maximumDate={maximumDate}
-        display={display}
-        onValueChange={(_event: DateTimePickerChangeEvent, selectedDate?: Date) => {
-          if (selectedDate) {
-            onChange(selectedDate);
-          }
-        }}
-        onChange={(_event: DateTimePickerEvent, selectedDate?: Date) => {
-          if (selectedDate) {
-            onChange(selectedDate);
-          }
-        }}
         testID={testID}
       />
     );
@@ -115,62 +76,48 @@ export function DatePicker({
   };
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-      testID={`${testID}-modal`}
+    <Dialog
+      open={visible}
+      onOpenChange={(open) => {
+        if (!open) {
+          handleCancel();
+        }
+      }}
     >
-      <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end bg-black/50">
-        <Pressable className="flex-1" onPress={handleCancel} accessibilityLabel="Fechar seletor" />
-        <View className="rounded-t-[24px] border-t border-border bg-card p-4 pb-8 shadow-xl">
-          <View className="flex-row items-center justify-between pb-3 border-b border-border/60">
-            <Pressable
-              onPress={handleCancel}
-              className="px-3 py-1.5 rounded-lg active:opacity-70"
-              accessibilityRole="button"
-              accessibilityLabel="Cancelar"
-              testID={`${testID}-cancel-button`}
-            >
-              <Text className="text-sm font-medium text-muted-foreground">Cancelar</Text>
-            </Pressable>
+      <DialogContent testID={`${testID}-modal`}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
 
-            <Text className="text-base font-bold text-foreground">{title}</Text>
+        <Calendar
+          value={tempDate}
+          onChange={setTempDate}
+          minimumDate={minimumDate}
+          maximumDate={maximumDate}
+          testID={testID}
+        />
 
-            <Pressable
-              onPress={handleConfirm}
-              className="px-3 py-1.5 rounded-lg active:opacity-70"
-              accessibilityRole="button"
-              accessibilityLabel="Confirmar data selecionada"
-              testID={`${testID}-confirm-button`}
-            >
-              <Text className="text-sm font-bold text-primary">Confirmar</Text>
-            </Pressable>
-          </View>
-
-          <View className="items-center justify-center py-4">
-            <DateTimePicker
-              value={tempDate}
-              mode={mode}
-              minimumDate={minimumDate}
-              maximumDate={maximumDate}
-              display={display}
-              onValueChange={(_event: DateTimePickerChangeEvent, selectedDate?: Date) => {
-                if (selectedDate) {
-                  setTempDate(selectedDate);
-                }
-              }}
-              onChange={(_event: DateTimePickerEvent, selectedDate?: Date) => {
-                if (selectedDate) {
-                  setTempDate(selectedDate);
-                }
-              }}
-              testID={testID}
-            />
-          </View>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+        <DialogFooter className="mt-2">
+          <Button
+            variant="secondary"
+            onPress={handleCancel}
+            className="flex-1"
+            accessibilityLabel="Cancelar"
+            testID={`${testID}-cancel-button`}
+          >
+            <Text>Cancelar</Text>
+          </Button>
+          <Button
+            variant="default"
+            onPress={handleConfirm}
+            className="flex-1"
+            accessibilityLabel="Confirmar data selecionada"
+            testID={`${testID}-confirm-button`}
+          >
+            <Text>Confirmar</Text>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

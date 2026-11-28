@@ -10,9 +10,7 @@ export interface ModalGrabHandleProps extends React.ComponentPropsWithoutRef<typ
 export function ModalGrabHandle({ className, pillClassName, ...props }: ModalGrabHandleProps) {
   return (
     <View className={cn("w-full items-center justify-center py-2.5", className)} {...props}>
-      <View
-        className={cn("h-[5px] w-9 rounded-full bg-[#C7C7CC] dark:bg-[#48484A]", pillClassName)}
-      />
+      <View className={cn("h-[5px] w-9 rounded-full bg-border", pillClassName)} />
     </View>
   );
 }

@@ -1,7 +1,19 @@
 import * as React from "react";
-import { Modal, View, Text, Pressable } from "react-native";
-import { Host } from "@expo/ui";
-import { Button } from "@/shared/components/Button";
+import { ActivityIndicator, useColorScheme } from "react-native";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/shared/components/ui/alert-dialog";
+import { buttonVariants } from "@/shared/components/ui/button";
+import { Text } from "@/shared/components/ui/text";
+import { THEME } from "@/shared/constants/colors";
+import { cn } from "@/shared/lib/utils";
 import { hapticFeedback } from "@/shared/utils/haptics";
 
 export type ConfirmationDialogVariant = "default" | "success" | "destructive";
@@ -41,68 +53,79 @@ export function ConfirmationDialog({
   isLoading = false,
   testID = "confirmation-dialog",
 }: ConfirmationDialogProps) {
+  const colorScheme = useColorScheme() === "dark" ? "dark" : "light";
+  const theme = THEME[colorScheme];
+
   if (!isOpen) return null;
 
   const handleConfirm = () => {
+    if (isLoading) return;
     if (confirmVariant === "destructive") {
       void hapticFeedback.notificationWarning();
     } else {
       void hapticFeedback.impactMedium();
     }
-    onConfirm();
+    void onConfirm();
   };
 
   const handleClose = () => {
+    if (isLoading) return;
     void hapticFeedback.selection();
     onClose();
   };
 
   return (
-    <Host matchContents testID={testID}>
-      <Modal
-        visible={isOpen}
-        transparent
-        statusBarTranslucent
-        animationType="fade"
-        onRequestClose={handleClose}
-        testID={`${testID}-modal`}
-      >
-        <View className="flex-1 items-center justify-center bg-black/60 px-6">
-          <Pressable
-            className="absolute inset-0"
-            onPress={isLoading ? undefined : handleClose}
-            accessibilityLabel="Fechar diálogo"
-          />
-          <View className="w-full max-w-md rounded-[24px] border border-border bg-card p-5 shadow-2xl">
-            <Text className="text-lg font-bold text-foreground">{title}</Text>
-            {description ? (
-              <Text className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                {description}
+    <AlertDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) {
+          handleClose();
+        }
+      }}
+    >
+      <AlertDialogContent testID={testID}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
+        </AlertDialogHeader>
+        <AlertDialogFooter className="mt-2">
+          <AlertDialogCancel
+            disabled={isLoading}
+            onPress={handleClose}
+            className={cn(buttonVariants({ variant: "secondary" }), "flex-1 px-3")}
+            testID={`${testID}-cancel`}
+          >
+            <Text className="font-sans-semibold text-sm text-secondary-foreground">
+              {cancelLabel}
+            </Text>
+          </AlertDialogCancel>
+          <AlertDialogAction
+            closeOnPress={false}
+            disabled={isLoading}
+            onPress={handleConfirm}
+            className={cn(buttonVariants({ variant: confirmVariant }), "flex-1 px-3")}
+            testID={`${testID}-confirm`}
+          >
+            {isLoading ? (
+              <ActivityIndicator size="small" color={theme.primaryForeground} />
+            ) : (
+              <Text
+                className={cn(
+                  "font-sans-semibold text-sm",
+                  confirmVariant === "destructive"
+                    ? "text-destructive-foreground"
+                    : confirmVariant === "success"
+                      ? "text-success-foreground"
+                      : "text-primary-foreground",
+                )}
+              >
+                {confirmLabel}
               </Text>
-            ) : null}
-            <View className="mt-6 flex-row items-center gap-3">
-              <Button
-                variant="secondary"
-                label={cancelLabel}
-                onPress={handleClose}
-                disabled={isLoading}
-                className="flex-1 px-3"
-                testID={`${testID}-cancel`}
-              />
-              <Button
-                variant={confirmVariant}
-                label={confirmLabel}
-                loading={isLoading}
-                onPress={handleConfirm}
-                disabled={isLoading}
-                className="flex-1 px-3"
-                testID={`${testID}-confirm`}
-              />
-            </View>
-          </View>
-        </View>
-      </Modal>
-    </Host>
+            )}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 

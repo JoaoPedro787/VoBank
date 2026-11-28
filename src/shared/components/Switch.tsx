@@ -1,12 +1,15 @@
 import * as React from "react";
-import { View, Text } from "react-native";
-import { Host, Switch as ExpoUISwitch } from "@expo/ui";
+import { View } from "react-native";
+import { Label } from "@/shared/components/ui/label";
+import { Switch as RNRSwitch } from "@/shared/components/ui/switch";
 import { cn } from "@/shared/lib/utils";
 import { hapticFeedback } from "@/shared/utils/haptics";
 
 export interface SwitchProps {
-  value: boolean;
-  onValueChange: (value: boolean) => void;
+  checked?: boolean;
+  onCheckedChange?: (checked: boolean) => void;
+  value?: boolean;
+  onValueChange?: (value: boolean) => void;
   label?: string;
   disabled?: boolean;
   testID?: string;
@@ -14,6 +17,8 @@ export interface SwitchProps {
 }
 
 export function Switch({
+  checked,
+  onCheckedChange,
   value,
   onValueChange,
   label,
@@ -21,20 +26,23 @@ export function Switch({
   testID,
   className,
 }: SwitchProps) {
-  const handleValueChange = (newValue: boolean) => {
+  const switchId = React.useId();
+  const isChecked = checked ?? value ?? false;
+
+  const handleCheckedChange = (nextValue: boolean) => {
     void hapticFeedback.selection();
-    onValueChange(newValue);
+    onCheckedChange?.(nextValue);
+    onValueChange?.(nextValue);
   };
 
   const switchElement = (
-    <Host matchContents>
-      <ExpoUISwitch
-        value={value}
-        onValueChange={handleValueChange}
-        disabled={disabled}
-        testID={testID}
-      />
-    </Host>
+    <RNRSwitch
+      id={switchId}
+      checked={isChecked}
+      onCheckedChange={handleCheckedChange}
+      disabled={disabled}
+      testID={testID}
+    />
   );
 
   if (!label) {
@@ -44,9 +52,13 @@ export function Switch({
   return (
     <View className={cn("flex-row items-center gap-2.5", className)}>
       {switchElement}
-      <Text className={cn("text-sm font-medium text-foreground", disabled && "opacity-50")}>
+      <Label
+        nativeID={switchId}
+        onPress={disabled ? undefined : () => handleCheckedChange(!isChecked)}
+        className={cn(disabled && "opacity-50")}
+      >
         {label}
-      </Text>
+      </Label>
     </View>
   );
 }
