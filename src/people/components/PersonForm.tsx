@@ -1,11 +1,18 @@
 import * as React from "react";
-import { View, Text, Pressable, ScrollView } from "react-native";
-import { User } from "lucide-react-native";
-import { Input } from "@/shared/components/Input";
-import { Button } from "@/shared/components/Button";
+import { Pressable, ScrollView, View } from "react-native";
+import { AlertCircle, Check, User } from "lucide-react-native";
+import { FormField } from "@/shared/components/FormField";
 import { ModalSheet } from "@/shared/components/ModalSheet";
+import { Alert, AlertDescription } from "@/shared/components/ui/alert";
+import { Avatar, AvatarFallback } from "@/shared/components/ui/avatar";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
+import { Icon } from "@/shared/components/ui/icon";
+import { Label } from "@/shared/components/ui/label";
+import { Text } from "@/shared/components/ui/text";
 import { PRESET_COLORS } from "@/shared/constants/colors";
-import { Person, CreatePersonData } from "../types/people.types";
+import { cn } from "@/shared/lib/utils";
+import { CreatePersonData, Person } from "../types/people.types";
 
 export interface PersonFormProps {
   personToEdit?: Person | null;
@@ -55,12 +62,12 @@ export function PersonForm({ personToEdit, onSave, onCancel }: PersonFormProps) 
     <>
       <ModalSheet.Body>
         {error ? (
-          <View className="rounded-xl bg-[#FF3B30]/10 border border-[#FF3B30]/20 p-3">
-            <Text className="text-xs text-[#FF3B30] font-medium">{error}</Text>
-          </View>
+          <Alert variant="destructive" icon={AlertCircle}>
+            <AlertDescription className="font-sans-medium">{error}</AlertDescription>
+          </Alert>
         ) : null}
 
-        <Input
+        <FormField
           label="Nome da Pessoa"
           placeholder="Ex: Lucas, Maria, João..."
           value={name}
@@ -68,21 +75,25 @@ export function PersonForm({ personToEdit, onSave, onCancel }: PersonFormProps) 
         />
 
         <View className="gap-2">
-          <Text className="text-sm font-semibold text-foreground">Cor de Identificação</Text>
+          <Label>Cor de Identificação</Label>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} className="py-1">
-            <View className="flex-row gap-3">
+            <View className="flex-row gap-3 px-1">
               {PRESET_COLORS.map((preset) => {
                 const isSelected = color.toUpperCase() === preset.toUpperCase();
                 return (
                   <Pressable
                     key={preset}
                     onPress={() => setColor(preset)}
-                    className={`h-10 w-10 rounded-full items-center justify-center border-2 active:scale-95 ${
-                      isSelected ? "border-primary scale-110 shadow-sm" : "border-transparent"
-                    }`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Selecionar cor ${preset}`}
+                    accessibilityState={{ selected: isSelected }}
+                    className={cn(
+                      "h-10 w-10 items-center justify-center rounded-full border-2 active:scale-95",
+                      isSelected ? "scale-110 border-primary" : "border-transparent",
+                    )}
                     style={{ backgroundColor: preset }}
                   >
-                    {isSelected && <View className="h-3 w-3 rounded-full bg-white shadow-sm" />}
+                    {isSelected ? <Icon as={Check} size={18} className="text-white" /> : null}
                   </Pressable>
                 );
               })}
@@ -90,38 +101,38 @@ export function PersonForm({ personToEdit, onSave, onCancel }: PersonFormProps) 
           </ScrollView>
         </View>
 
-        {/* Preview da Pessoa com visual Cupertino */}
-        <View className="flex-row items-center gap-3.5 rounded-2xl bg-card border border-border/70 p-4 shadow-sm">
-          <View
-            className="h-12 w-12 rounded-full items-center justify-center shadow-md border-2 border-white/20"
-            style={{ backgroundColor: color }}
-          >
-            <Text className="text-lg font-bold text-white">
-              {(name.trim()[0] || "P").toUpperCase()}
-            </Text>
-          </View>
+        {/* Preview da Pessoa */}
+        <Card className="flex-row items-center gap-3.5 p-4">
+          <Avatar alt={name.trim() || "Preview"} className="h-12 w-12">
+            <AvatarFallback style={{ backgroundColor: color }}>
+              <Text className="font-heading text-lg text-white">
+                {(name.trim()[0] || "P").toUpperCase()}
+              </Text>
+            </AvatarFallback>
+          </Avatar>
           <View className="flex-1">
-            <Text className="text-xs text-muted-foreground font-medium">Pré-visualização</Text>
-            <Text className="text-base font-bold text-foreground mt-0.5" numberOfLines={1}>
+            <Text variant="muted" className="font-sans-medium text-xs">
+              Pré-visualização
+            </Text>
+            <Text className="mt-0.5 font-sans-bold text-base text-foreground" numberOfLines={1}>
               {name.trim() || "Nome da pessoa"}
             </Text>
           </View>
-          <View className="h-8 w-8 rounded-full bg-primary/10 items-center justify-center">
-            <User size={16} color="#007AFF" />
+          <View className="h-8 w-8 items-center justify-center rounded-full bg-primary/15">
+            <Icon as={User} size={16} className="text-primary" />
           </View>
-        </View>
+        </Card>
       </ModalSheet.Body>
 
       <ModalSheet.Footer>
         {onCancel ? (
-          <Button variant="secondary" label="Cancelar" onPress={onCancel} disabled={isSubmitting} />
+          <Button variant="secondary" onPress={onCancel} disabled={isSubmitting}>
+            <Text>Cancelar</Text>
+          </Button>
         ) : null}
-        <Button
-          variant="default"
-          label={personToEdit ? "Salvar Alterações" : "Criar Pessoa"}
-          loading={isSubmitting}
-          onPress={handleSubmit}
-        />
+        <Button variant="default" loading={isSubmitting} onPress={handleSubmit}>
+          <Text>{personToEdit ? "Salvar Alterações" : "Criar Pessoa"}</Text>
+        </Button>
       </ModalSheet.Footer>
     </>
   );

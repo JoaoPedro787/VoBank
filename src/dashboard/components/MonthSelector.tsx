@@ -1,7 +1,10 @@
 import * as React from "react";
-import { View, Text, Pressable } from "react-native";
-import { ChevronLeft, ChevronRight, Calendar } from "lucide-react-native";
-import { DatePicker } from "@/shared/components/DatePicker";
+import { Pressable, View } from "react-native";
+import { Calendar, ChevronLeft, ChevronRight } from "lucide-react-native";
+import { MonthYearPicker } from "@/shared/components/MonthYearPicker";
+import { Button } from "@/shared/components/ui/button";
+import { Icon } from "@/shared/components/ui/icon";
+import { Text } from "@/shared/components/ui/text";
 
 export interface MonthSelectorProps {
   month: number;
@@ -35,48 +38,52 @@ export function MonthSelector({
 }: MonthSelectorProps) {
   const [isPickerOpen, setIsPickerOpen] = React.useState(false);
   const monthName = MONTH_NAMES[month - 1] || "";
-  const currentDate = React.useMemo(() => new Date(year, month - 1, 1), [year, month]);
 
   return (
     <>
-      <View className="flex-row items-center justify-between rounded-2xl border border-border/70 bg-card px-3.5 py-2.5 shadow-sm">
-        <Pressable
+      <View className="flex-row items-center justify-between rounded-2xl border border-border bg-card px-3.5 py-2.5">
+        <Button
+          variant="secondary"
+          size="icon"
           onPress={onPrevMonth}
-          className="h-8 w-8 items-center justify-center rounded-xl bg-muted/70 active:scale-95 active:opacity-70"
+          className="h-8 w-8 rounded-xl bg-background/70"
           accessibilityLabel="Mês anterior"
         >
-          <ChevronLeft size={18} color="#007AFF" />
-        </Pressable>
+          <Icon as={ChevronLeft} size={18} className="text-primary" />
+        </Button>
 
         <Pressable
           onPress={() => setIsPickerOpen(true)}
-          className="flex-row items-center gap-2 active:opacity-70 px-2 py-1 rounded-lg"
+          className="flex-row items-center gap-2 rounded-lg px-2 py-1 active:opacity-70"
           accessibilityRole="button"
           accessibilityLabel={`Selecionar período, atualmente ${monthName} de ${year}`}
           testID="month-selector-title-button"
         >
-          <View className="h-7 w-7 items-center justify-center rounded-lg bg-primary/10">
-            <Calendar size={15} color="#007AFF" />
+          <View className="h-7 w-7 items-center justify-center rounded-lg bg-primary/15">
+            <Icon as={Calendar} size={15} className="text-primary" />
           </View>
-          <Text className="text-base font-bold text-foreground tracking-tight">
+          <Text variant="h4" className="text-base tracking-tight">
             {monthName} {year}
           </Text>
         </Pressable>
 
-        <Pressable
+        <Button
+          variant="secondary"
+          size="icon"
           onPress={onNextMonth}
-          className="h-8 w-8 items-center justify-center rounded-xl bg-muted/70 active:scale-95 active:opacity-70"
+          className="h-8 w-8 rounded-xl bg-background/70"
           accessibilityLabel="Próximo mês"
         >
-          <ChevronRight size={18} color="#007AFF" />
-        </Pressable>
+          <Icon as={ChevronRight} size={18} className="text-primary" />
+        </Button>
       </View>
 
-      <DatePicker
+      <MonthYearPicker
         visible={isPickerOpen}
-        value={currentDate}
-        onChange={(selectedDate) => {
-          onSelectMonthYear?.(selectedDate.getMonth() + 1, selectedDate.getFullYear());
+        month={month}
+        year={year}
+        onSelect={(selectedMonth, selectedYear) => {
+          onSelectMonthYear?.(selectedMonth, selectedYear);
         }}
         onClose={() => setIsPickerOpen(false)}
         title="Selecionar Mês e Ano"

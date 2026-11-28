@@ -1,19 +1,22 @@
 import * as React from "react";
-import { View, Text } from "react-native";
+import { View } from "react-native";
 import { router } from "expo-router";
-import { useAuth } from "@/auth/hooks/use-auth";
+import { AlertCircle } from "lucide-react-native";
 import { AuthScreenContainer } from "@/auth/components/AuthScreenContainer";
+import { useAuth } from "@/auth/hooks/use-auth";
+import { FormField } from "@/shared/components/FormField";
+import { Logo } from "@/shared/components/Logo";
+import { Alert, AlertDescription } from "@/shared/components/ui/alert";
+import { Button } from "@/shared/components/ui/button";
 import {
   Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
-  CardDescription,
-  CardContent,
-  CardFooter,
-} from "@/shared/components/Card";
-import { Input } from "@/shared/components/Input";
-import { Button } from "@/shared/components/Button";
-import { Logo } from "@/shared/components/Logo";
+} from "@/shared/components/ui/card";
+import { Text } from "@/shared/components/ui/text";
 
 export default function RegisterScreen() {
   const { register } = useAuth();
@@ -64,26 +67,30 @@ export default function RegisterScreen() {
     <AuthScreenContainer>
       <View className="mb-6 items-center">
         <Logo className="mb-3.5" />
-        <Text className="text-3xl font-extrabold tracking-tight text-foreground">Criar Conta</Text>
-        <Text className="mt-1 text-sm text-muted-foreground text-center">
+        <Text variant="h1" className="text-center">
+          Criar Conta
+        </Text>
+        <Text variant="muted" className="mt-1 text-center text-sm">
           Comece a organizar suas finanças em poucos segundos
         </Text>
       </View>
 
-      <Card className="w-full border-border/70 shadow-sm">
+      <Card className="w-full">
         <CardHeader>
-          <CardTitle className="text-xl">Cadastro</CardTitle>
+          <CardTitle>Cadastro</CardTitle>
           <CardDescription>Preencha os dados abaixo para criar sua conta gratuita.</CardDescription>
         </CardHeader>
 
         <CardContent className="gap-4">
           {errorMessage ? (
-            <View className="rounded-xl border border-[#FF3B30]/20 bg-[#FF3B30]/10 p-3">
-              <Text className="text-sm font-medium text-[#FF3B30]">{errorMessage}</Text>
-            </View>
+            <Alert variant="destructive" icon={AlertCircle}>
+              <AlertDescription className="font-sans-medium text-sm">
+                {errorMessage}
+              </AlertDescription>
+            </Alert>
           ) : null}
 
-          <Input
+          <FormField
             label="Nome Completo"
             placeholder="Ex: João Silva"
             autoCapitalize="words"
@@ -94,7 +101,7 @@ export default function RegisterScreen() {
             }}
           />
 
-          <Input
+          <FormField
             label="E-mail"
             placeholder="seu.email@exemplo.com"
             keyboardType="email-address"
@@ -107,7 +114,7 @@ export default function RegisterScreen() {
             }}
           />
 
-          <Input
+          <FormField
             label="Senha"
             placeholder="Mínimo de 6 caracteres"
             showPasswordToggle
@@ -118,7 +125,7 @@ export default function RegisterScreen() {
             }}
           />
 
-          <Input
+          <FormField
             label="Confirmar Senha"
             placeholder="Digite a senha novamente"
             showPasswordToggle
@@ -130,20 +137,18 @@ export default function RegisterScreen() {
           />
         </CardContent>
 
-        <CardFooter className="flex-col gap-3 pt-4">
-          <Button
-            className="w-full"
-            label="Cadastrar"
-            loading={isSubmitting}
-            onPress={handleRegister}
-          />
+        <CardFooter className="flex-col gap-3 pt-2">
+          <Button className="w-full" loading={isSubmitting} onPress={handleRegister}>
+            <Text>Cadastrar</Text>
+          </Button>
 
           <Button
             variant="ghost"
             className="w-full"
-            label="Já tem uma conta? Entrar"
             onPress={() => router.replace("/(auth)/login")}
-          />
+          >
+            <Text>Já tem uma conta? Entrar</Text>
+          </Button>
         </CardFooter>
       </Card>
     </AuthScreenContainer>

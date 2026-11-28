@@ -1,27 +1,36 @@
 import * as React from "react";
-import {
-  View,
-  Text,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  ActivityIndicator,
-  ScrollView,
-} from "react-native";
+import { FlatList, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import { Plus, ShoppingBag, CheckCircle2, Clock, AlertTriangle, Users } from "lucide-react-native";
-import { useAuth } from "@/auth/hooks/use-auth";
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  Plus,
+  ShoppingBag,
+  Users,
+} from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useDashboard } from "@/dashboard/hooks/use-dashboard";
-import { DashboardSplitItemClient } from "@/dashboard/types/dashboard.types";
+import { useAuth } from "@/auth/hooks/use-auth";
 import { MonthSelector } from "@/dashboard/components/MonthSelector";
 import { MonthlyMetricsCard } from "@/dashboard/components/MonthlyMetricsCard";
 import { PersonSummaryCard } from "@/dashboard/components/PersonSummaryCard";
-import { Button } from "@/shared/components/Button";
-import { Badge } from "@/shared/components/Badge";
+import { useDashboard } from "@/dashboard/hooks/use-dashboard";
+import { DashboardSplitItemClient } from "@/dashboard/types/dashboard.types";
 import { AnimatedScaleFade } from "@/shared/components/AnimatedScaleFade";
 import { ConfirmationDialog } from "@/shared/components/ConfirmationDialog";
+import { EmptyState } from "@/shared/components/EmptyState";
 import { HeaderSettingsMenu } from "@/shared/components/HeaderSettingsMenu";
+import { Alert, AlertDescription } from "@/shared/components/ui/alert";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { Icon } from "@/shared/components/ui/icon";
+import { Separator } from "@/shared/components/ui/separator";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { Text } from "@/shared/components/ui/text";
+import { THEME } from "@/shared/constants/colors";
+import { useTheme } from "@/shared/hooks/useTheme";
+import { cn } from "@/shared/lib/utils";
 import { hapticFeedback } from "@/shared/utils/haptics";
 import { showToast } from "@/shared/utils/toast";
 
@@ -33,6 +42,8 @@ type DashboardSplitRow = DashboardSplitItemClient & {
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
+  const { isDark } = useTheme();
+  const theme = THEME[isDark ? "dark" : "light"];
   const { user } = useAuth();
   const [pendingToggleSplit, setPendingToggleSplit] = React.useState<DashboardSplitRow | null>(
     null,
@@ -99,14 +110,7 @@ export default function HomeScreen() {
     if (!data) return [];
 
     if (selectedPersonId === "all") {
-      // Todas as parcelas do mês
-      const all: Array<
-        DashboardSplitItemClient & {
-          personName: string;
-          personColor: string;
-          isUser: boolean;
-        }
-      > = [];
+      const all: DashboardSplitRow[] = [];
 
       for (const p of data.byPerson) {
         for (const s of p.splits) {
@@ -144,21 +148,17 @@ export default function HomeScreen() {
         style={{ paddingTop: Math.max(insets.top, 16) }}
       >
         <View className="flex-row items-center justify-between gap-2">
-          <View className="flex-1 min-w-0 pr-2">
-            <Text className="text-sm font-medium text-muted-foreground" numberOfLines={1}>
+          <View className="min-w-0 flex-1 pr-2">
+            <Text variant="muted" className="font-sans-medium text-sm" numberOfLines={1}>
               Olá, {user?.name || "Usuário"}
             </Text>
-            <Text className="text-2xl font-bold tracking-tight text-foreground">Dashboard</Text>
+            <Text variant="h2">Dashboard</Text>
           </View>
 
-          <View className="flex-row items-center gap-2 shrink-0">
-            <Button
-              size="sm"
-              className="flex-row items-center gap-1.5"
-              onPress={() => router.push("/(modals)/purchase")}
-            >
-              <Plus size={16} color="#ffffff" />
-              <Text className="text-sm font-semibold text-primary-foreground">Nova Compra</Text>
+          <View className="shrink-0 flex-row items-center gap-2">
+            <Button size="sm" onPress={() => router.push("/(modals)/purchase")}>
+              <Icon as={Plus} size={16} />
+              <Text>Nova Compra</Text>
             </Button>
 
             <HeaderSettingsMenu testID="home-header-settings" />
@@ -168,21 +168,27 @@ export default function HomeScreen() {
 
       {/* Erro */}
       {error ? (
-        <View className="m-4 rounded-xl bg-[#FF3B30]/10 border border-[#FF3B30]/20 p-3 flex-row items-center justify-between">
-          <Text className="text-xs text-[#FF3B30] flex-1 font-medium">{error}</Text>
-          <Button
-            variant="ghost"
-            size="sm"
-            label="Tentar de novo"
-            onPress={() => fetchDashboard(month, year)}
-          />
-        </View>
+        <Alert variant="destructive" icon={AlertCircle} className="m-4 items-center">
+          <View className="flex-row items-center justify-between gap-2">
+            <AlertDescription className="flex-1 font-sans-medium">{error}</AlertDescription>
+            <Button variant="ghost" size="sm" onPress={() => fetchDashboard(month, year)}>
+              <Text className="text-xs text-destructive">Tentar de novo</Text>
+            </Button>
+          </View>
+        </Alert>
       ) : null}
 
       {/* Conteúdo Principal */}
       {isLoading && !data ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#007AFF" />
+        <View className="flex-1 gap-4 p-4">
+          <Skeleton className="h-14 w-full rounded-2xl" />
+          <Skeleton className="h-44 w-full rounded-3xl" />
+          <View className="flex-row gap-3">
+            <Skeleton className="h-28 w-32 rounded-2xl" />
+            <Skeleton className="h-28 w-56 rounded-2xl" />
+          </View>
+          <Skeleton className="h-24 w-full rounded-2xl" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
         </View>
       ) : (
         <FlatList
@@ -197,11 +203,12 @@ export default function HomeScreen() {
             <RefreshControl
               refreshing={isLoading}
               onRefresh={() => fetchDashboard(month, year)}
-              tintColor="#007AFF"
+              tintColor={theme.primary}
+              colors={[theme.primary]}
             />
           }
           ListHeaderComponent={
-            <View className="gap-5 mb-3">
+            <View className="mb-3 gap-5">
               {/* Seletor Mensal */}
               <MonthSelector
                 month={month}
@@ -218,13 +225,15 @@ export default function HomeScreen() {
               {data && data.byPerson.length > 0 ? (
                 <View className="gap-2.5">
                   <View className="flex-row items-center justify-between">
-                    <Text className="text-sm font-bold text-foreground">Resumo por Pessoa</Text>
+                    <Text variant="h4" className="text-sm">
+                      Resumo por Pessoa
+                    </Text>
                     {selectedPersonId !== "all" ? (
                       <Pressable
                         onPress={() => setSelectedPersonId("all")}
                         className="active:opacity-60"
                       >
-                        <Text className="text-xs font-semibold text-primary">Ver Todos</Text>
+                        <Text className="font-sans-semibold text-xs text-primary">Ver Todos</Text>
                       </Pressable>
                     ) : null}
                   </View>
@@ -237,26 +246,35 @@ export default function HomeScreen() {
                     {/* Botão "Todos" */}
                     <Pressable
                       onPress={() => setSelectedPersonId("all")}
-                      className={`h-auto w-32 justify-between rounded-2xl border bg-card p-3.5 shadow-sm active:scale-[0.98] active:opacity-80 ${
-                        selectedPersonId === "all" ? "border-primary shadow-md" : "border-border/70"
-                      }`}
+                      className={cn(
+                        "h-auto w-32 justify-between rounded-2xl border p-3.5 active:scale-[0.98] active:opacity-80",
+                        selectedPersonId === "all"
+                          ? "border-primary bg-accent/50"
+                          : "border-border bg-card",
+                      )}
                     >
                       <View className="flex-row items-center gap-1.5">
-                        <Users
+                        <Icon
+                          as={Users}
                           size={14}
-                          color={selectedPersonId === "all" ? "#007AFF" : "#71717a"}
+                          className={
+                            selectedPersonId === "all" ? "text-primary" : "text-muted-foreground"
+                          }
                         />
                         <Text
-                          className={`text-xs font-bold ${
-                            selectedPersonId === "all" ? "text-primary" : "text-foreground"
-                          }`}
+                          className={cn(
+                            "font-sans-bold text-xs",
+                            selectedPersonId === "all" ? "text-primary" : "text-foreground",
+                          )}
                         >
                           Geral
                         </Text>
                       </View>
                       <View className="mt-3">
-                        <Text className="text-[10px] text-muted-foreground font-medium">Total</Text>
-                        <Text className="text-sm font-bold text-foreground tabular-nums tracking-tight">
+                        <Text variant="muted" className="font-sans-medium text-[10px]">
+                          Total
+                        </Text>
+                        <Text className="font-heading text-sm tracking-tight text-foreground tabular-nums">
                           R$ {data.totalCommitted.toFixed(2)}
                         </Text>
                       </View>
@@ -278,9 +296,11 @@ export default function HomeScreen() {
                 </View>
               ) : null}
 
+              <Separator />
+
               {/* Título da Lista de Parcelas */}
-              <View className="flex-row items-center justify-between pt-2 border-t border-border/40">
-                <Text className="text-sm font-bold text-foreground">
+              <View className="flex-row items-center justify-between">
+                <Text variant="h4" className="text-sm">
                   {selectedPersonId === "all"
                     ? "Compromissos do Mês"
                     : `Parcelas de ${
@@ -296,22 +316,14 @@ export default function HomeScreen() {
             </View>
           }
           ListEmptyComponent={
-            <View className="flex-1 items-center justify-center px-6 py-12">
-              <View className="h-14 w-14 rounded-full bg-accent/60 items-center justify-center mb-3">
-                <ShoppingBag size={28} color="#71717a" />
-              </View>
-              <Text className="text-base font-bold text-foreground text-center">
-                Nenhuma parcela neste mês
-              </Text>
-              <Text className="text-xs text-muted-foreground text-center mt-1 mb-5">
-                Não há faturas ou lançamentos programados para este período.
-              </Text>
-              <Button
-                size="sm"
-                label="Registrar Nova Compra"
-                onPress={() => router.push("/(modals)/purchase")}
-              />
-            </View>
+            <EmptyState
+              icon={ShoppingBag}
+              title="Nenhuma parcela neste mês"
+              description="Não há faturas ou lançamentos programados para este período."
+              actionLabel="Registrar Nova Compra"
+              actionSize="sm"
+              onAction={() => router.push("/(modals)/purchase")}
+            />
           }
           renderItem={({ item }) => {
             const dueDateFormatted = new Date(item.dueDate).toLocaleDateString("pt-BR", {
@@ -327,43 +339,46 @@ export default function HomeScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`${item.purchaseDescription}, ${item.isPaid ? "Pago" : item.isOverdue ? "Vencido" : "Pendente"}. Toque para alterar o status`}
                   testID={`dashboard-split-card-${item.id}`}
-                  className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm gap-3 active:scale-[0.99] active:opacity-90"
+                  className="gap-3 rounded-2xl border border-border bg-card p-4 active:scale-[0.99] active:opacity-90"
                 >
                   <View className="flex-row items-start justify-between">
                     <View className="flex-1 pr-2">
                       <View className="flex-row items-center gap-2">
                         <Text
                           numberOfLines={1}
-                          className="text-base font-bold text-foreground flex-1"
+                          className="flex-1 font-sans-bold text-base text-foreground"
                         >
                           {item.purchaseDescription}
                         </Text>
-                        <Badge
-                          variant="secondary"
-                          label={`Parc. ${item.installmentNumber}/${item.totalInstallments}`}
-                        />
+                        <Badge variant="secondary">
+                          <Text>
+                            Parc. {item.installmentNumber}/{item.totalInstallments}
+                          </Text>
+                        </Badge>
                       </View>
 
-                      <View className="flex-row items-center gap-1.5 mt-1">
+                      <View className="mt-1 flex-row items-center gap-1.5">
                         <View
                           className="h-2 w-2 rounded-full"
                           style={{ backgroundColor: item.personColor }}
                         />
-                        <Text className="text-xs text-muted-foreground">
+                        <Text variant="muted" className="text-xs">
                           {item.personName}
                           {item.creditCardName ? ` • ${item.creditCardName}` : ""}
                         </Text>
                       </View>
                     </View>
 
-                    <Text className="text-base font-bold text-foreground tabular-nums tracking-tight">
+                    <Text className="font-heading text-base tracking-tight text-foreground tabular-nums">
                       R$ {item.amount.toFixed(2)}
                     </Text>
                   </View>
 
+                  <Separator />
+
                   {/* Linha de status e ação */}
-                  <View className="flex-row items-center justify-between pt-2 border-t border-border/40">
-                    <Text className="text-xs text-muted-foreground tabular-nums">
+                  <View className="flex-row items-center justify-between">
+                    <Text variant="muted" className="text-xs tabular-nums">
                       Vencimento: {dueDateFormatted}
                     </Text>
 
@@ -375,20 +390,20 @@ export default function HomeScreen() {
                       className="active:scale-95 active:opacity-70"
                     >
                       {item.isPaid ? (
-                        <View className="flex-row items-center gap-1 rounded-full bg-[#34C759]/10 px-2.5 py-1 border border-[#34C759]/20">
-                          <CheckCircle2 size={12} color="#34C759" />
-                          <Text className="text-xs font-bold text-[#34C759]">Pago</Text>
-                        </View>
+                        <Badge variant="success">
+                          <Icon as={CheckCircle2} size={12} />
+                          <Text>Pago</Text>
+                        </Badge>
                       ) : item.isOverdue ? (
-                        <View className="flex-row items-center gap-1 rounded-full bg-[#FF3B30]/10 px-2.5 py-1 border border-[#FF3B30]/20">
-                          <AlertTriangle size={12} color="#FF3B30" />
-                          <Text className="text-xs font-bold text-[#FF3B30]">Vencido</Text>
-                        </View>
+                        <Badge variant="destructive">
+                          <Icon as={AlertTriangle} size={12} />
+                          <Text>Vencido</Text>
+                        </Badge>
                       ) : (
-                        <View className="flex-row items-center gap-1 rounded-full bg-[#FF9500]/10 px-2.5 py-1 border border-[#FF9500]/20">
-                          <Clock size={12} color="#FF9500" />
-                          <Text className="text-xs font-bold text-[#FF9500]">Pendente</Text>
-                        </View>
+                        <Badge variant="warning">
+                          <Icon as={Clock} size={12} />
+                          <Text>Pendente</Text>
+                        </Badge>
                       )}
                     </Pressable>
                   </View>

@@ -2,12 +2,13 @@ import { Tabs } from "expo-router";
 import { Pressable } from "react-native";
 import { useColorScheme } from "nativewind";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LayoutDashboard, ReceiptText, CreditCard, Users } from "lucide-react-native";
+import { CreditCard, LayoutDashboard, ReceiptText, Users } from "lucide-react-native";
+import { THEME } from "@/shared/constants/colors";
 import { hapticFeedback } from "@/shared/utils/haptics";
 
 export default function TabsLayout() {
   const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === "dark";
+  const theme = THEME[colorScheme === "dark" ? "dark" : "light"];
   const insets = useSafeAreaInsets();
 
   return (
@@ -25,14 +26,19 @@ export default function TabsLayout() {
           </Pressable>
         ),
         tabBarStyle: {
-          backgroundColor: isDark ? "#09090b" : "#ffffff",
-          borderTopColor: isDark ? "#27272a" : "#e4e4e7",
+          backgroundColor: theme.card,
+          borderTopColor: theme.border,
+          borderTopWidth: 1,
           height: 54 + insets.bottom,
           paddingBottom: Math.max(insets.bottom, 6),
           paddingTop: 6,
         },
-        tabBarActiveTintColor: "#3b82f6",
-        tabBarInactiveTintColor: isDark ? "#a1a1aa" : "#71717a",
+        tabBarLabelStyle: {
+          fontFamily: "Switzer-Medium",
+          fontSize: 11,
+        },
+        tabBarActiveTintColor: theme.primary,
+        tabBarInactiveTintColor: theme.mutedForeground,
       }}
     >
       <Tabs.Screen

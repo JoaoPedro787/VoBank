@@ -1,23 +1,29 @@
 import * as React from "react";
-import { View, Text, Pressable } from "react-native";
-import { Users, Calendar, Lock, Trash2, Info } from "lucide-react-native";
-import { Input } from "@/shared/components/Input";
-import { Button } from "@/shared/components/Button";
-import { Badge } from "@/shared/components/Badge";
-import { Switch } from "@/shared/components/Switch";
-import { Card } from "@/shared/components/Card";
-import { ModalSheet } from "@/shared/components/ModalSheet";
+import { Pressable, View } from "react-native";
+import { AlertCircle, Calendar, Info, Lock, Trash2, Users } from "lucide-react-native";
+import { CreditCard } from "@/credit-cards/types/credit-cards.types";
+import { Person } from "@/people/types/people.types";
 import { DatePicker } from "@/shared/components/DatePicker";
 import { DeleteConfirmationDialog } from "@/shared/components/DeleteConfirmationDialog";
-import { Person } from "@/people/types/people.types";
-import { CreditCard } from "@/credit-cards/types/credit-cards.types";
-import { PurchaseClient, UpdatePurchaseData, CreateSplitData } from "../types/purchases.types";
+import { FormField } from "@/shared/components/FormField";
+import { ModalSheet } from "@/shared/components/ModalSheet";
+import { Switch } from "@/shared/components/Switch";
+import { Alert, AlertDescription } from "@/shared/components/ui/alert";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
+import { Icon } from "@/shared/components/ui/icon";
+import { Input } from "@/shared/components/ui/input";
+import { Separator } from "@/shared/components/ui/separator";
+import { Text } from "@/shared/components/ui/text";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
+import { CreateSplitData, PurchaseClient, UpdatePurchaseData } from "../types/purchases.types";
 import {
-  maskDateBR,
-  parseDateBR,
   formatDateBR,
   getTodayBR,
   getYesterdayBR,
+  maskDateBR,
+  parseDateBR,
 } from "../utils/purchase-date";
 
 export interface EditPurchaseFormProps {
@@ -58,7 +64,6 @@ export function EditPurchaseForm({
     setShowDeleteConfirm(false);
     setError(null);
 
-    // Reconstruir estado de rateio (splits)
     const splitsMap: Record<string, string> = {};
     let hasPersonSplits = false;
     let detectedMode: "percentage" | "amount" = "percentage";
@@ -103,7 +108,6 @@ export function EditPurchaseForm({
 
   const numericTotalAmount = Number(purchase.totalAmount) || 0;
 
-  // Localizar cartão associado
   const associatedCard =
     purchase.creditCard ?? cards.find((c) => c.id === purchase.creditCardId) ?? null;
 
@@ -199,36 +203,37 @@ export function EditPurchaseForm({
     <>
       <ModalSheet.Body>
         {error ? (
-          <View className="rounded-xl bg-destructive/10 p-3">
-            <Text className="text-xs font-medium text-destructive">{error}</Text>
-          </View>
+          <Alert variant="destructive" icon={AlertCircle}>
+            <AlertDescription className="font-sans-medium">{error}</AlertDescription>
+          </Alert>
         ) : null}
 
         {/* Informações Estruturais Bloqueadas (somente leitura) */}
-        <Card className="gap-2.5 bg-muted/40 p-3.5 border-border">
+        <Card className="gap-2.5 p-3.5">
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-1.5">
-              <Lock size={13} color="#71717a" />
-              <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <Icon as={Lock} size={13} className="text-muted-foreground" />
+              <Text variant="muted" className="font-sans-semibold text-xs uppercase tracking-wider">
                 Dados Bloqueados
               </Text>
             </View>
-            <Badge
-              variant="outline"
-              label={
-                purchase.paymentMethod === "credit"
+            <Badge variant="outline">
+              <Text>
+                {purchase.paymentMethod === "credit"
                   ? "Crédito"
                   : purchase.paymentMethod === "debit"
                     ? "Débito"
-                    : "À Vista"
-              }
-            />
+                    : "À Vista"}
+              </Text>
+            </Badge>
           </View>
 
           <View className="flex-row items-center justify-between pt-1">
             <View>
-              <Text className="text-xs text-muted-foreground">Valor Total</Text>
-              <Text className="text-lg font-bold text-foreground">
+              <Text variant="muted" className="text-xs">
+                Valor Total
+              </Text>
+              <Text variant="h4" className="text-lg tabular-nums">
                 R${" "}
                 {numericTotalAmount.toLocaleString("pt-BR", {
                   minimumFractionDigits: 2,
@@ -238,35 +243,40 @@ export function EditPurchaseForm({
             </View>
 
             <View className="items-end">
-              <Text className="text-xs text-muted-foreground">Parcelas</Text>
-              <Text className="text-sm font-semibold text-foreground">
+              <Text variant="muted" className="text-xs">
+                Parcelas
+              </Text>
+              <Text className="font-sans-semibold text-sm text-foreground tabular-nums">
                 {purchase.totalInstallments}x
               </Text>
             </View>
           </View>
 
           {associatedCard ? (
-            <View className="flex-row items-center gap-2 pt-1 border-t border-border/40">
-              <View
-                className="h-3 w-3 rounded-full"
-                style={{ backgroundColor: associatedCard.color }}
-              />
-              <Text className="text-xs font-medium text-muted-foreground">
-                {associatedCard.name} ({associatedCard.flag})
-              </Text>
-            </View>
+            <>
+              <Separator />
+              <View className="flex-row items-center gap-2">
+                <View
+                  className="h-3 w-3 rounded-full"
+                  style={{ backgroundColor: associatedCard.color }}
+                />
+                <Text variant="muted" className="font-sans-medium text-xs">
+                  {associatedCard.name} ({associatedCard.flag})
+                </Text>
+              </View>
+            </>
           ) : null}
 
           <View className="flex-row items-center gap-1.5 pt-0.5">
-            <Info size={12} color="#71717a" />
-            <Text className="text-[11px] text-muted-foreground italic">
+            <Icon as={Info} size={12} className="text-muted-foreground" />
+            <Text variant="muted" className="flex-1 text-[11px] italic">
               Valor, forma de pagamento e parcelas não podem ser alterados após criação.
             </Text>
           </View>
         </Card>
 
         {/* Descrição (Editável) */}
-        <Input
+        <FormField
           label="Descrição da Compra"
           placeholder="Ex: Supermercado, Cinema, Notebook..."
           value={description}
@@ -282,25 +292,29 @@ export function EditPurchaseForm({
               accessibilityRole="button"
               accessibilityLabel="Selecionar data da compra no calendário"
             >
-              <Calendar size={14} color="#007AFF" />
-              <Text className="text-sm font-medium text-foreground">Data da Compra</Text>
+              <Icon as={Calendar} size={14} className="text-primary" />
+              <Text className="font-sans-medium text-sm text-foreground">Data da Compra</Text>
             </Pressable>
             <View className="flex-row gap-1.5">
-              <Pressable
+              <Button
+                variant="outline"
+                size="sm"
                 onPress={() => setPurchaseDateStr(getTodayBR())}
-                className="px-2.5 py-1 rounded-lg bg-muted border border-border active:opacity-70"
+                className="h-7 rounded-lg px-2.5"
               >
-                <Text className="text-xs font-medium text-foreground">Hoje</Text>
-              </Pressable>
-              <Pressable
+                <Text className="text-xs">Hoje</Text>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
                 onPress={() => setPurchaseDateStr(getYesterdayBR())}
-                className="px-2.5 py-1 rounded-lg bg-muted border border-border active:opacity-70"
+                className="h-7 rounded-lg px-2.5"
               >
-                <Text className="text-xs font-medium text-foreground">Ontem</Text>
-              </Pressable>
+                <Text className="text-xs">Ontem</Text>
+              </Button>
             </View>
           </View>
-          <Input
+          <FormField
             placeholder="DD/MM/AAAA"
             keyboardType="number-pad"
             maxLength={10}
@@ -309,12 +323,12 @@ export function EditPurchaseForm({
             rightIcon={
               <Pressable
                 onPress={() => setIsDatePickerOpen(true)}
-                className="p-1 items-center justify-center active:opacity-70"
+                className="items-center justify-center p-1 active:opacity-70"
                 accessibilityRole="button"
                 accessibilityLabel="Abrir calendário"
                 testID="open-edit-purchase-date-picker-button"
               >
-                <Calendar size={18} color="#007AFF" />
+                <Icon as={Calendar} size={18} className="text-primary" />
               </Pressable>
             }
           />
@@ -330,11 +344,11 @@ export function EditPurchaseForm({
         />
 
         {/* Rachar Compras (Editável) */}
-        <View className="gap-3 rounded-2xl bg-muted/20 p-3.5 border border-border">
+        <View className="gap-3 rounded-2xl border border-border bg-card/50 p-3.5">
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-2">
-              <Users size={18} color="#3b82f6" />
-              <Text className="text-sm font-semibold text-foreground">
+              <Icon as={Users} size={18} className="text-primary" />
+              <Text className="font-sans-semibold text-sm text-foreground">
                 Rachar com Outras Pessoas
               </Text>
             </View>
@@ -346,61 +360,41 @@ export function EditPurchaseForm({
           </View>
 
           {isSplitting ? (
-            <View className="gap-3 pt-2">
-              {/* Seletor de Modo: % ou R$ */}
-              <View className="flex-row gap-2">
-                <Pressable
-                  onPress={() => setSplitMode("percentage")}
-                  className={`flex-1 py-1.5 rounded-lg items-center border ${
-                    splitMode === "percentage"
-                      ? "border-primary bg-primary/10"
-                      : "border-border bg-card"
-                  }`}
-                >
-                  <Text
-                    className={`text-xs font-semibold ${
-                      splitMode === "percentage" ? "text-primary" : "text-muted-foreground"
-                    }`}
-                  >
-                    Porcentagem (%)
-                  </Text>
-                </Pressable>
+            <View className="gap-3 pt-1">
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                value={splitMode}
+                onValueChange={(val) => {
+                  if (val) setSplitMode(val as "percentage" | "amount");
+                }}
+                className="gap-2"
+              >
+                <ToggleGroupItem value="percentage" size="sm" className="flex-1">
+                  <Text>Porcentagem (%)</Text>
+                </ToggleGroupItem>
+                <ToggleGroupItem value="amount" size="sm" className="flex-1">
+                  <Text>Valor Fixo (R$)</Text>
+                </ToggleGroupItem>
+              </ToggleGroup>
 
-                <Pressable
-                  onPress={() => setSplitMode("amount")}
-                  className={`flex-1 py-1.5 rounded-lg items-center border ${
-                    splitMode === "amount"
-                      ? "border-primary bg-primary/10"
-                      : "border-border bg-card"
-                  }`}
-                >
-                  <Text
-                    className={`text-xs font-semibold ${
-                      splitMode === "amount" ? "text-primary" : "text-muted-foreground"
-                    }`}
-                  >
-                    Valor Fixo (R$)
-                  </Text>
-                </Pressable>
-              </View>
-
-              {/* Lista de Pessoas */}
               {people.length === 0 ? (
-                <Text className="text-xs text-muted-foreground italic py-1">
+                <Text variant="muted" className="py-1 text-xs italic">
                   Nenhuma pessoa cadastrada. Cadastre amigos na aba Pessoas para rachar compras.
                 </Text>
               ) : (
                 people.map((p) => (
                   <View key={p.id} className="flex-row items-center justify-between gap-3">
-                    <View className="flex-row items-center gap-2 flex-1">
+                    <View className="flex-1 flex-row items-center gap-2">
                       <View
                         className="h-3.5 w-3.5 rounded-full"
                         style={{ backgroundColor: p.color }}
                       />
-                      <Text className="text-xs font-medium text-foreground">{p.name}</Text>
+                      <Text className="font-sans-medium text-xs text-foreground">{p.name}</Text>
                     </View>
                     <View className="w-24">
                       <Input
+                        className="h-10 text-sm"
                         placeholder={splitMode === "percentage" ? "%" : "R$"}
                         keyboardType="decimal-pad"
                         value={personSplits[p.id] || ""}
@@ -417,15 +411,18 @@ export function EditPurchaseForm({
         {/* Zona de Exclusão */}
         {onDelete ? (
           <View className="pt-2">
-            <Pressable
+            <Button
+              variant="outline"
               onPress={() => setShowDeleteConfirm(true)}
-              className="flex-row items-center justify-center gap-2 py-3 rounded-xl border border-destructive/30 bg-destructive/5 active:opacity-70"
+              className="border-destructive/30 bg-destructive/10"
               accessibilityRole="button"
               accessibilityLabel="Excluir esta compra"
             >
-              <Trash2 size={16} color="#ef4444" />
-              <Text className="text-xs font-semibold text-destructive">Excluir esta Compra</Text>
-            </Pressable>
+              <Icon as={Trash2} size={16} className="text-destructive" />
+              <Text className="font-sans-semibold text-xs text-destructive">
+                Excluir esta Compra
+              </Text>
+            </Button>
           </View>
         ) : null}
       </ModalSheet.Body>
@@ -434,18 +431,21 @@ export function EditPurchaseForm({
         {onCancel ? (
           <Button
             variant="secondary"
-            label="Cancelar"
             className="flex-1"
             onPress={onCancel}
             disabled={isSubmitting || isDeleting}
-          />
+          >
+            <Text>Cancelar</Text>
+          </Button>
         ) : null}
         <Button
-          label={isSubmitting ? "Salvando..." : "Salvar Alterações"}
           className="flex-1"
+          loading={isSubmitting}
           onPress={handleSubmit}
           disabled={isSubmitting || isDeleting}
-        />
+        >
+          <Text>{isSubmitting ? "Salvando..." : "Salvar Alterações"}</Text>
+        </Button>
       </ModalSheet.Footer>
 
       {onDelete ? (

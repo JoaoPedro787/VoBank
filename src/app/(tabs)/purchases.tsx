@@ -1,36 +1,37 @@
 import * as React from "react";
-import {
-  View,
-  Text,
-  FlatList,
-  TextInput,
-  Pressable,
-  ScrollView,
-  RefreshControl,
-  ActivityIndicator,
-} from "react-native";
-import {
-  Plus,
-  Search,
-  X,
-  Calendar,
-  ShoppingBag,
-  CreditCard as CardIcon,
-  Users,
-  Layers,
-  RotateCcw,
-} from "lucide-react-native";
-import { usePurchases } from "@/purchases/hooks/use-purchases";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FlatList, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
+import {
+  AlertCircle,
+  Calendar,
+  CreditCard as CardIcon,
+  Layers,
+  Plus,
+  RotateCcw,
+  Search,
+  ShoppingBag,
+  Users,
+  X,
+} from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PurchaseCard } from "@/purchases/components/PurchaseCard";
 import { PurchaseQuickPaySheet } from "@/purchases/components/PurchaseQuickPaySheet";
+import { usePurchases } from "@/purchases/hooks/use-purchases";
 import { PurchaseClient } from "@/purchases/types/purchases.types";
 import { filterPurchases, PurchaseStatusFilter } from "@/purchases/utils/purchases-filter";
 import { groupPurchases, PurchaseGroupBy } from "@/purchases/utils/purchases-group";
-import { Button } from "@/shared/components/Button";
-import { Badge } from "@/shared/components/Badge";
+import { EmptyState } from "@/shared/components/EmptyState";
 import { HeaderSettingsMenu } from "@/shared/components/HeaderSettingsMenu";
+import { Alert, AlertDescription } from "@/shared/components/ui/alert";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { Icon } from "@/shared/components/ui/icon";
+import { Input } from "@/shared/components/ui/input";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { Text } from "@/shared/components/ui/text";
+import { ToggleGroup, ToggleGroupIcon, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
+import { THEME } from "@/shared/constants/colors";
+import { useTheme } from "@/shared/hooks/useTheme";
 import { hapticFeedback } from "@/shared/utils/haptics";
 
 const GROUP_OPTIONS: Array<{
@@ -56,6 +57,8 @@ const STATUS_FILTER_OPTIONS: Array<{
 
 export default function PurchasesScreen() {
   const insets = useSafeAreaInsets();
+  const { isDark } = useTheme();
+  const theme = THEME[isDark ? "dark" : "light"];
   const { purchases, isLoading, error, fetchPurchases, toggleSplitPaid } = usePurchases();
 
   useFocusEffect(
@@ -64,7 +67,6 @@ export default function PurchasesScreen() {
     }, [fetchPurchases]),
   );
 
-  // Estados da tela focada em compras
   const [searchQuery, setSearchQuery] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<PurchaseStatusFilter>("all");
   const [groupBy, setGroupBy] = React.useState<PurchaseGroupBy>("status");
@@ -121,20 +123,22 @@ export default function PurchasesScreen() {
         style={{ paddingTop: Math.max(insets.top, 16) }}
       >
         <View className="flex-row items-center justify-between gap-2">
-          <View className="flex-1 min-w-0 pr-2">
+          <View className="min-w-0 flex-1 pr-2">
             <View className="flex-row items-center gap-2">
-              <Text className="text-2xl font-bold tracking-tight text-foreground">Compras</Text>
-              <Badge variant="secondary" label={String(filteredPurchases.length)} />
+              <Text variant="h2">Compras</Text>
+              <Badge variant="secondary">
+                <Text>{String(filteredPurchases.length)}</Text>
+              </Badge>
             </View>
-            <Text className="text-sm text-muted-foreground mt-0.5" numberOfLines={1}>
+            <Text variant="muted" className="mt-0.5 text-sm" numberOfLines={1}>
               Agrupado por {activeGroupOption.subtitleLabel}
             </Text>
           </View>
 
-          <View className="flex-row items-center gap-2 shrink-0">
-            <Button size="sm" className="flex-row items-center gap-1.5" onPress={handleOpenCreate}>
-              <Plus size={16} color="#ffffff" />
-              <Text className="text-sm font-semibold text-primary-foreground">Nova</Text>
+          <View className="shrink-0 flex-row items-center gap-2">
+            <Button size="sm" onPress={handleOpenCreate}>
+              <Icon as={Plus} size={16} />
+              <Text>Nova</Text>
             </Button>
             <HeaderSettingsMenu testID="purchases-header-settings" />
           </View>
@@ -143,21 +147,28 @@ export default function PurchasesScreen() {
 
       {/* Erro */}
       {error ? (
-        <View className="m-4 rounded-xl bg-destructive/10 p-3 flex-row items-center justify-between">
-          <Text className="text-xs text-destructive flex-1 font-medium">{error}</Text>
-          <Button
-            variant="ghost"
-            size="sm"
-            label="Tentar de novo"
-            onPress={() => fetchPurchases()}
-          />
-        </View>
+        <Alert variant="destructive" icon={AlertCircle} className="m-4 items-center">
+          <View className="flex-row items-center justify-between gap-2">
+            <AlertDescription className="flex-1 font-sans-medium">{error}</AlertDescription>
+            <Button variant="ghost" size="sm" onPress={() => fetchPurchases()}>
+              <Text className="text-xs text-destructive">Tentar de novo</Text>
+            </Button>
+          </View>
+        </Alert>
       ) : null}
 
       {/* Lista Principal Focada em Compras */}
       {isLoading && purchases.length === 0 ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#3B82F6" />
+        <View className="flex-1 gap-4 p-4">
+          <Skeleton className="h-12 w-full rounded-xl" />
+          <View className="flex-row gap-2">
+            <Skeleton className="h-8 w-20 rounded-full" />
+            <Skeleton className="h-8 w-24 rounded-full" />
+            <Skeleton className="h-8 w-20 rounded-full" />
+          </View>
+          <Skeleton className="h-32 w-full rounded-2xl" />
+          <Skeleton className="h-32 w-full rounded-2xl" />
+          <Skeleton className="h-32 w-full rounded-2xl" />
         </View>
       ) : (
         <FlatList
@@ -172,168 +183,154 @@ export default function PurchasesScreen() {
             <RefreshControl
               refreshing={isLoading}
               onRefresh={() => fetchPurchases()}
-              tintColor="#007AFF"
+              tintColor={theme.primary}
+              colors={[theme.primary]}
             />
           }
           ListHeaderComponent={
-            <View className="gap-3 mb-1">
+            <View className="mb-1 gap-3">
               {/* Barra de Busca Textual */}
-              <View className="flex-row items-center rounded-xl border border-border bg-card px-3 py-2.5 gap-2.5 shadow-sm">
-                <Search size={16} color="#71717a" />
-                <TextInput
-                  className="flex-1 text-sm text-foreground p-0"
+              <View className="relative flex-row items-center">
+                <View className="pointer-events-none absolute left-3.5 z-10">
+                  <Icon as={Search} size={16} className="text-muted-foreground" />
+                </View>
+                <Input
+                  className="h-11 bg-card pl-10 pr-10 text-sm"
                   placeholder="Buscar compras por descrição..."
-                  placeholderTextColor="#71717a"
                   value={searchQuery}
                   onChangeText={setSearchQuery}
                   testID="purchases-search-input"
                 />
-                {searchQuery.length > 0 && (
-                  <Pressable
+                {searchQuery.length > 0 ? (
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     onPress={() => setSearchQuery("")}
-                    className="h-5 w-5 items-center justify-center rounded-full bg-muted active:opacity-60"
+                    className="absolute right-2 h-7 w-7 rounded-full"
                     accessibilityLabel="Limpar busca"
                   >
-                    <X size={12} color="#71717a" />
-                  </Pressable>
-                )}
+                    <Icon as={X} size={14} className="text-muted-foreground" />
+                  </Button>
+                ) : null}
               </View>
 
               {/* Filtro Rápido de Status */}
-              <View className="flex-row items-center gap-2">
-                {STATUS_FILTER_OPTIONS.map((option) => {
-                  const isSelected = statusFilter === option.key;
-                  return (
-                    <Pressable
-                      key={option.key}
-                      onPress={() => {
-                        void hapticFeedback.selection();
-                        setStatusFilter(option.key);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: isSelected }}
-                      testID={`purchases-status-filter-${option.key}`}
-                      className={`px-3.5 py-1.5 rounded-full border active:opacity-70 ${
-                        isSelected ? "border-primary bg-primary/10" : "border-border bg-card"
-                      }`}
-                    >
-                      <Text
-                        className={`text-xs ${
-                          isSelected ? "font-bold text-primary" : "font-semibold text-foreground"
-                        }`}
-                      >
-                        {option.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                value={statusFilter}
+                onValueChange={(val) => {
+                  if (val) setStatusFilter(val as PurchaseStatusFilter);
+                }}
+              >
+                {STATUS_FILTER_OPTIONS.map((option) => (
+                  <ToggleGroupItem
+                    key={option.key}
+                    value={option.key}
+                    size="sm"
+                    testID={`purchases-status-filter-${option.key}`}
+                    className="rounded-full px-3.5"
+                  >
+                    <Text>{option.label}</Text>
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
 
               {/* Seletor Rápido de Agrupamento */}
               <View className="gap-1.5">
-                <Text className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <Text
+                  variant="muted"
+                  className="font-sans-bold text-[11px] uppercase tracking-wider"
+                >
                   Agrupar por
                 </Text>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+                  contentContainerStyle={{ paddingVertical: 2 }}
                 >
-                  {GROUP_OPTIONS.map((option) => {
-                    const isSelected = groupBy === option.key;
-                    const IconComponent = option.icon;
-                    return (
-                      <Pressable
+                  <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    value={groupBy}
+                    onValueChange={(val) => {
+                      if (val) setGroupBy(val as PurchaseGroupBy);
+                    }}
+                  >
+                    {GROUP_OPTIONS.map((option) => (
+                      <ToggleGroupItem
                         key={option.key}
-                        onPress={() => {
-                          void hapticFeedback.selection();
-                          setGroupBy(option.key);
-                        }}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: isSelected }}
+                        value={option.key}
+                        size="sm"
                         testID={`purchases-group-by-${option.key}`}
-                        className={`px-3 py-1.5 rounded-full border flex-row items-center gap-1.5 active:opacity-70 ${
-                          isSelected ? "border-primary bg-primary/10" : "border-border bg-card"
-                        }`}
+                        className="rounded-full px-3"
                       >
-                        <IconComponent size={13} color={isSelected ? "#007AFF" : "#71717a"} />
-                        <Text
-                          className={`text-xs ${
-                            isSelected ? "font-bold text-primary" : "font-semibold text-foreground"
-                          }`}
-                        >
-                          {option.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
+                        <ToggleGroupIcon as={option.icon} size={13} />
+                        <Text>{option.label}</Text>
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
                 </ScrollView>
               </View>
 
               {/* Barra Discreta de Limpeza de Filtros */}
               {hasActiveFilters ? (
                 <View className="flex-row items-center justify-between pt-0.5">
-                  <Text className="text-xs text-muted-foreground">
+                  <Text variant="muted" className="text-xs">
                     Exibindo {filteredPurchases.length} de {purchases.length} compras
                   </Text>
                   <Pressable
                     onPress={handleResetFilters}
                     className="flex-row items-center gap-1 active:opacity-70"
                   >
-                    <RotateCcw size={12} color="#007AFF" />
-                    <Text className="text-xs font-semibold text-primary">Limpar filtros</Text>
+                    <Icon as={RotateCcw} size={12} className="text-primary" />
+                    <Text className="font-sans-semibold text-xs text-primary">Limpar filtros</Text>
                   </Pressable>
                 </View>
               ) : null}
             </View>
           }
           ListEmptyComponent={
-            <View className="flex-1 items-center justify-center px-6 py-12">
-              <View className="h-16 w-16 rounded-full bg-accent/60 items-center justify-center mb-4">
-                <ShoppingBag size={32} color="#71717a" />
-              </View>
-              <Text className="text-lg font-bold text-foreground text-center">
-                {purchases.length === 0 ? "Nenhuma compra registrada" : "Nenhuma compra encontrada"}
-              </Text>
-              <Text className="text-sm text-muted-foreground text-center mt-1 mb-6">
-                {purchases.length === 0
+            <EmptyState
+              icon={ShoppingBag}
+              title={
+                purchases.length === 0 ? "Nenhuma compra registrada" : "Nenhuma compra encontrada"
+              }
+              description={
+                purchases.length === 0
                   ? "Registre suas compras à vista ou no crédito para acompanhar faturas e rateios."
-                  : "Tente ajustar a busca ou o filtro de status para localizar a compra."}
-              </Text>
-
-              {purchases.length === 0 ? (
-                <Button label="Registrar Primeira Compra" onPress={handleOpenCreate} />
-              ) : (
-                <Button variant="outline" label="Limpar Filtros" onPress={handleResetFilters} />
-              )}
-            </View>
+                  : "Tente ajustar a busca ou o filtro de status para localizar a compra."
+              }
+              actionLabel={purchases.length === 0 ? "Registrar Primeira Compra" : "Limpar Filtros"}
+              actionVariant={purchases.length === 0 ? "default" : "outline"}
+              onAction={purchases.length === 0 ? handleOpenCreate : handleResetFilters}
+            />
           }
           renderItem={({ item: group }) => (
             <View className="gap-2.5">
               {/* Cabeçalho do Grupo */}
               <View className="flex-row items-center justify-between px-1 pt-1">
-                <View className="flex-row items-center gap-2 flex-1 min-w-0 pr-2">
+                <View className="min-w-0 flex-1 flex-row items-center gap-2 pr-2">
                   {group.accentColor ? (
                     <View
-                      className="h-2.5 w-2.5 rounded-full shrink-0"
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
                       style={{ backgroundColor: group.accentColor }}
                     />
                   ) : null}
-                  <Text
-                    numberOfLines={1}
-                    className="text-sm font-bold text-foreground tracking-tight"
-                  >
+                  <Text numberOfLines={1} variant="h4" className="text-sm tracking-tight">
                     {group.title}
                   </Text>
                   {group.subtitle ? (
-                    <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+                    <Text variant="muted" className="text-xs" numberOfLines={1}>
                       {group.subtitle}
                     </Text>
                   ) : null}
-                  <Badge variant="installment" label={String(group.count)} />
+                  <Badge variant="installment">
+                    <Text>{String(group.count)}</Text>
+                  </Badge>
                 </View>
 
-                <Text className="text-xs font-semibold text-muted-foreground tabular-nums shrink-0">
+                <Text variant="muted" className="shrink-0 font-sans-semibold text-xs tabular-nums">
                   R$ {group.totalAmount.toFixed(2).replace(".", ",")}
                 </Text>
               </View>

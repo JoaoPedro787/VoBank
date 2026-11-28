@@ -1,19 +1,29 @@
 import * as React from "react";
-import { View, Text, FlatList, Pressable, RefreshControl, ActivityIndicator } from "react-native";
-import { Users, Plus, Pencil, Trash2 } from "lucide-react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FlatList, RefreshControl, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
+import { AlertCircle, Pencil, Plus, Trash2, Users } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePeople } from "@/people/hooks/use-people";
 import { Person } from "@/people/types/people.types";
-import { Button } from "@/shared/components/Button";
-import { Card } from "@/shared/components/Card";
-import { Badge } from "@/shared/components/Badge";
 import { DeleteConfirmationDialog } from "@/shared/components/DeleteConfirmationDialog";
+import { EmptyState } from "@/shared/components/EmptyState";
 import { HeaderSettingsMenu } from "@/shared/components/HeaderSettingsMenu";
+import { Alert, AlertDescription } from "@/shared/components/ui/alert";
+import { Avatar, AvatarFallback } from "@/shared/components/ui/avatar";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
+import { Icon } from "@/shared/components/ui/icon";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { Text } from "@/shared/components/ui/text";
+import { THEME } from "@/shared/constants/colors";
+import { useTheme } from "@/shared/hooks/useTheme";
 import { showToast } from "@/shared/utils/toast";
 
 export default function PeopleScreen() {
   const insets = useSafeAreaInsets();
+  const { isDark } = useTheme();
+  const theme = THEME[isDark ? "dark" : "light"];
   const { people, isLoading, error, fetchPeople, deletePerson } = usePeople();
   const [personToDelete, setPersonToDelete] = React.useState<Person | null>(null);
   const [isDeleting, setIsDeleting] = React.useState(false);
@@ -61,20 +71,22 @@ export default function PeopleScreen() {
         style={{ paddingTop: Math.max(insets.top, 16) }}
       >
         <View className="flex-row items-center justify-between gap-2">
-          <View className="flex-1 min-w-0 pr-2">
+          <View className="min-w-0 flex-1 pr-2">
             <View className="flex-row items-center gap-2">
-              <Text className="text-2xl font-bold tracking-tight text-foreground">Pessoas</Text>
-              <Badge variant="secondary" label={String(people.length)} />
+              <Text variant="h2">Pessoas</Text>
+              <Badge variant="secondary">
+                <Text>{String(people.length)}</Text>
+              </Badge>
             </View>
-            <Text className="text-sm text-muted-foreground mt-0.5" numberOfLines={1}>
+            <Text variant="muted" className="mt-0.5 text-sm" numberOfLines={1}>
               Perfis para dividir compras e faturas
             </Text>
           </View>
 
-          <View className="flex-row items-center gap-2 shrink-0">
-            <Button size="sm" className="flex-row items-center gap-1.5" onPress={handleOpenCreate}>
-              <Plus size={16} color="#ffffff" />
-              <Text className="text-sm font-semibold text-primary-foreground">Nova</Text>
+          <View className="shrink-0 flex-row items-center gap-2">
+            <Button size="sm" onPress={handleOpenCreate}>
+              <Icon as={Plus} size={16} />
+              <Text>Nova</Text>
             </Button>
             <HeaderSettingsMenu testID="people-header-settings" />
           </View>
@@ -83,16 +95,22 @@ export default function PeopleScreen() {
 
       {/* Error state banner */}
       {error ? (
-        <View className="m-4 rounded-xl bg-[#FF3B30]/10 border border-[#FF3B30]/20 p-3 flex-row items-center justify-between">
-          <Text className="text-xs text-[#FF3B30] flex-1 font-medium">{error}</Text>
-          <Button variant="ghost" size="sm" label="Tentar de novo" onPress={fetchPeople} />
-        </View>
+        <Alert variant="destructive" icon={AlertCircle} className="m-4 items-center">
+          <View className="flex-row items-center justify-between gap-2">
+            <AlertDescription className="flex-1 font-sans-medium">{error}</AlertDescription>
+            <Button variant="ghost" size="sm" onPress={fetchPeople}>
+              <Text className="text-xs text-destructive">Tentar de novo</Text>
+            </Button>
+          </View>
+        </Alert>
       ) : null}
 
       {/* List */}
       {isLoading && people.length === 0 ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#007AFF" />
+        <View className="flex-1 gap-3 p-4">
+          <Skeleton className="h-20 w-full rounded-2xl" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
         </View>
       ) : (
         <FlatList
@@ -104,73 +122,73 @@ export default function PeopleScreen() {
             flexGrow: people.length === 0 ? 1 : undefined,
           }}
           refreshControl={
-            <RefreshControl refreshing={isLoading} onRefresh={fetchPeople} tintColor="#007AFF" />
+            <RefreshControl
+              refreshing={isLoading}
+              onRefresh={fetchPeople}
+              tintColor={theme.primary}
+              colors={[theme.primary]}
+            />
           }
           ListEmptyComponent={
-            <View className="flex-1 items-center justify-center px-6 py-12">
-              <View className="h-16 w-16 rounded-full bg-accent/60 items-center justify-center mb-4">
-                <Users size={32} color="#71717a" />
-              </View>
-              <Text className="text-lg font-bold text-foreground text-center">
-                Nenhuma pessoa cadastrada
-              </Text>
-              <Text className="text-sm text-muted-foreground text-center mt-1 mb-6">
-                Cadastre amigos, familiares ou pessoas com quem você divide despesas no cartão.
-              </Text>
-              <Button label="Adicionar Primeira Pessoa" onPress={handleOpenCreate} />
-            </View>
+            <EmptyState
+              icon={Users}
+              title="Nenhuma pessoa cadastrada"
+              description="Cadastre amigos, familiares ou pessoas com quem você divide despesas no cartão."
+              actionLabel="Adicionar Primeira Pessoa"
+              onAction={handleOpenCreate}
+            />
           }
           renderItem={({ item }) => (
-            <Card
-              animated
-              className="flex-row items-center justify-between p-4 rounded-2xl border-border/70"
-            >
-              <View className="flex-row items-center gap-3.5 flex-1 min-w-0 pr-2">
-                <View
-                  className="h-12 w-12 rounded-full items-center justify-center shadow-md border-2 border-white/20 shrink-0"
-                  style={{ backgroundColor: item.color }}
-                >
-                  <Text className="text-lg font-bold text-white">
-                    {(item.name[0] || "P").toUpperCase()}
-                  </Text>
-                </View>
+            <Card animated className="flex-row items-center justify-between p-4">
+              <View className="min-w-0 flex-1 flex-row items-center gap-3.5 pr-2">
+                <Avatar alt={item.name} className="h-12 w-12 shrink-0 border-border">
+                  <AvatarFallback style={{ backgroundColor: item.color }}>
+                    <Text className="font-heading text-lg text-white">
+                      {(item.name[0] || "P").toUpperCase()}
+                    </Text>
+                  </AvatarFallback>
+                </Avatar>
 
-                <View className="flex-1 min-w-0">
+                <View className="min-w-0 flex-1">
                   <Text
-                    className="text-base font-bold text-foreground"
+                    className="font-sans-bold text-base text-foreground"
                     numberOfLines={1}
                     adjustsFontSizeToFit
                     minimumFontScale={0.8}
                   >
                     {item.name}
                   </Text>
-                  <View className="flex-row items-center gap-1.5 mt-0.5">
+                  <View className="mt-0.5 flex-row items-center gap-1.5">
                     <View
-                      className="h-2 w-2 rounded-full shrink-0"
+                      className="h-2 w-2 shrink-0 rounded-full"
                       style={{ backgroundColor: item.color }}
                     />
-                    <Text numberOfLines={1} className="text-xs text-muted-foreground font-medium">
+                    <Text numberOfLines={1} variant="muted" className="font-sans-medium text-xs">
                       {item.color.toUpperCase()}
                     </Text>
                   </View>
                 </View>
               </View>
 
-              <View className="flex-row items-center gap-1 shrink-0">
-                <Pressable
+              <View className="shrink-0 flex-row items-center gap-1.5">
+                <Button
+                  variant="secondary"
+                  size="icon"
                   onPress={() => handleOpenEdit(item)}
-                  className="h-9 w-9 items-center justify-center rounded-xl bg-muted/60 active:scale-95 active:opacity-70"
+                  className="h-9 w-9 bg-background/70"
                   accessibilityLabel="Editar pessoa"
                 >
-                  <Pencil size={16} color="#007AFF" />
-                </Pressable>
-                <Pressable
+                  <Icon as={Pencil} size={16} className="text-primary" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onPress={() => handleDelete(item)}
-                  className="h-9 w-9 items-center justify-center rounded-xl bg-[#FF3B30]/10 active:scale-95 active:opacity-70"
+                  className="h-9 w-9 bg-destructive/10"
                   accessibilityLabel="Excluir pessoa"
                 >
-                  <Trash2 size={16} color="#FF3B30" />
-                </Pressable>
+                  <Icon as={Trash2} size={16} className="text-destructive" />
+                </Button>
               </View>
             </Card>
           )}
