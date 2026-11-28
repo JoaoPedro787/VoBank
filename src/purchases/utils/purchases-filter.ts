@@ -1,4 +1,7 @@
 import { PurchaseClient } from "../types/purchases.types";
+import { getPurchasePaymentSummary } from "./purchase-status";
+
+export type PurchaseStatusFilter = "all" | "open" | "paid";
 
 export interface PurchaseFilterOptions {
   searchQuery?: string;
@@ -7,6 +10,8 @@ export interface PurchaseFilterOptions {
   selectedYear?: number;
   selectedCardId?: string; // "all" | "no-card" | cardId
   selectedPersonId?: string; // "all" | "user" | personId
+  statusFilter?: PurchaseStatusFilter;
+  referenceDate?: Date;
 }
 
 export interface PurchaseMetrics {
@@ -31,6 +36,8 @@ export function filterPurchases(
     selectedYear,
     selectedCardId = "all",
     selectedPersonId = "all",
+    statusFilter = "all",
+    referenceDate,
   } = options;
 
   const cleanQuery = searchQuery.trim().toLowerCase();
@@ -85,6 +92,17 @@ export function filterPurchases(
           );
 
         if (!hasPersonSplit) return false;
+      }
+    }
+
+    // 5. Filtro por Status de Pagamento ("all" | "open" | "paid")
+    if (statusFilter !== "all") {
+      const summary = getPurchasePaymentSummary(purchase, referenceDate);
+      if (statusFilter === "open" && summary.category === "paid") {
+        return false;
+      }
+      if (statusFilter === "paid" && summary.category !== "paid") {
+        return false;
       }
     }
 
