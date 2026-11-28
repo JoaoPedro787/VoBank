@@ -8,6 +8,9 @@ jest.mock("@expo/ui", () => {
   const Host = ({ children, ...props }: any) =>
     ReactMod.createElement(View, { testID: "expo-ui-host", ...props }, children);
 
+  const RNHostView = ({ children, ...props }: any) =>
+    ReactMod.createElement(View, { testID: "expo-ui-rn-host-view", ...props }, children);
+
   const Button = ({ label, children, onPress, disabled, ...props }: any) =>
     ReactMod.createElement(
       Pressable,
@@ -56,6 +59,7 @@ jest.mock("@expo/ui", () => {
 
   return {
     Host,
+    RNHostView,
     Button,
     TextInput,
     Switch,
