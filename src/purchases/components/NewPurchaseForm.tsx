@@ -58,6 +58,7 @@ export function NewPurchaseForm({ cards, people, onSave, onCancel }: NewPurchase
     return cards.length > 0 ? cards[0].id : null;
   });
   const [installmentsCount, setInstallmentsCount] = React.useState(1);
+  const [installmentsInput, setInstallmentsInput] = React.useState("1");
 
   // Rachar compras
   const [isSplitting, setIsSplitting] = React.useState(false);
@@ -154,13 +155,38 @@ export function NewPurchaseForm({ cards, people, onSave, onCancel }: NewPurchase
 
   const handleIncrementInstallment = () => {
     if (installmentsCount < 36) {
-      setInstallmentsCount((prev) => prev + 1);
+      const next = installmentsCount + 1;
+      setInstallmentsCount(next);
+      setInstallmentsInput(String(next));
     }
   };
 
   const handleDecrementInstallment = () => {
     if (installmentsCount > 1) {
-      setInstallmentsCount((prev) => prev - 1);
+      const next = installmentsCount - 1;
+      setInstallmentsCount(next);
+      setInstallmentsInput(String(next));
+    }
+  };
+
+  const handleInstallmentsChange = (value: string) => {
+    const digitsOnly = value.replace(/\D/g, "");
+    if (!digitsOnly) {
+      setInstallmentsInput("");
+      return;
+    }
+
+    const parsed = parseInt(digitsOnly, 10);
+    if (isNaN(parsed)) return;
+
+    const clamped = Math.min(36, Math.max(1, parsed));
+    setInstallmentsCount(clamped);
+    setInstallmentsInput(String(clamped));
+  };
+
+  const handleInstallmentsBlur = () => {
+    if (!installmentsInput.trim()) {
+      setInstallmentsInput(String(installmentsCount));
     }
   };
 
@@ -419,24 +445,38 @@ export function NewPurchaseForm({ cards, people, onSave, onCancel }: NewPurchase
             {/* Quantidade de Parcelas */}
             <View className="flex-row items-center justify-between">
               <Label>Número de Parcelas</Label>
-              <View className="flex-row items-center gap-3">
+              <View className="flex-row items-center gap-2">
                 <Button
                   variant="outline"
                   size="icon"
                   onPress={handleDecrementInstallment}
-                  className="h-8 w-8 rounded-lg"
+                  className="h-10 w-10 rounded-lg"
                   accessibilityLabel="Diminuir parcelas"
                 >
                   <Icon as={Minus} size={15} className="text-foreground" />
                 </Button>
-                <Text className="w-9 text-center font-heading text-base text-foreground tabular-nums">
-                  {installmentsCount}x
-                </Text>
+                <Input
+                  value={installmentsInput}
+                  onChangeText={handleInstallmentsChange}
+                  onBlur={handleInstallmentsBlur}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                  selectTextOnFocus
+                  textAlign="center"
+                  style={{
+                    paddingVertical: 0,
+                    includeFontPadding: false,
+                    textAlignVertical: "center",
+                  }}
+                  className="h-10 w-16 px-2 py-0 text-center font-heading text-base tabular-nums"
+                  accessibilityLabel="Total de parcelas"
+                  testID="installments-input"
+                />
                 <Button
                   variant="outline"
                   size="icon"
                   onPress={handleIncrementInstallment}
-                  className="h-8 w-8 rounded-lg"
+                  className="h-10 w-10 rounded-lg"
                   accessibilityLabel="Aumentar parcelas"
                 >
                   <Icon as={Plus} size={15} className="text-foreground" />
@@ -573,7 +613,7 @@ export function NewPurchaseForm({ cards, people, onSave, onCancel }: NewPurchase
           </Button>
         ) : null}
         <Button className="flex-1" loading={isSubmitting} onPress={handleSubmit}>
-          <Text>{isSubmitting ? "Salvando..." : "Salvar Compra"}</Text>
+          <Text>{isSubmitting ? "Salvando..." : "Salvar"}</Text>
         </Button>
       </ModalSheet.Footer>
     </>

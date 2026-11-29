@@ -137,4 +137,59 @@ describe("Purchase Forms (TDD & Unit)", () => {
     expect(element).toBeDefined();
     expect(element.props.purchaseToEdit?.id).toBe("purchase-1");
   });
+
+  it("should render direct installments input in NewPurchaseForm and clamp typed values", () => {
+    const stateSetters: jest.Mock[] = [];
+    const useStateSpy = (jest.spyOn(React, "useState") as jest.Mock).mockImplementation(
+      (init: unknown) => {
+        const setter = jest.fn();
+        stateSetters.push(setter);
+        return [typeof init === "function" ? (init as () => unknown)() : init, setter];
+      },
+    );
+    const useMemoSpy = jest
+      .spyOn(React, "useMemo")
+      .mockImplementation(<T,>(fn: () => T): T => fn());
+    const useEffectSpy = jest.spyOn(React, "useEffect").mockImplementation(() => {});
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const findByTestID = (node: any, targetId: string): any => {
+      if (!node || typeof node !== "object") return null;
+      if (Array.isArray(node)) {
+        for (const child of node) {
+          const found = findByTestID(child, targetId);
+          if (found) return found;
+        }
+        return null;
+      }
+      if (node.props?.testID === targetId) return node;
+      if (node.props?.children) return findByTestID(node.props.children, targetId);
+      return null;
+    };
+
+    try {
+      const rendered = NewPurchaseForm({
+        cards: mockCards,
+        people: mockPeople,
+        onSave: jest.fn(),
+      });
+
+      const installmentsInput = findByTestID(rendered, "installments-input");
+      expect(installmentsInput).not.toBeNull();
+      expect(installmentsInput.props.value).toBe("1");
+      expect(installmentsInput.props.keyboardType).toBe("number-pad");
+
+      installmentsInput.props.onChangeText("12");
+      expect(stateSetters[6]).toHaveBeenCalledWith(12);
+      expect(stateSetters[7]).toHaveBeenCalledWith("12");
+
+      installmentsInput.props.onChangeText("99");
+      expect(stateSetters[6]).toHaveBeenCalledWith(36);
+      expect(stateSetters[7]).toHaveBeenCalledWith("36");
+    } finally {
+      useEffectSpy.mockRestore();
+      useMemoSpy.mockRestore();
+      useStateSpy.mockRestore();
+    }
+  });
 });
