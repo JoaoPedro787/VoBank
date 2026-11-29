@@ -1,6 +1,10 @@
 import * as React from "react";
+import { ActivityIndicator, View, useColorScheme } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { ModalSheet } from "@/shared/components/ModalSheet";
+import { Button } from "@/shared/components/ui/button";
+import { Text } from "@/shared/components/ui/text";
+import { THEME } from "@/shared/constants/colors";
 import { usePurchases } from "@/purchases/hooks/use-purchases";
 import { useCreditCards } from "@/credit-cards/hooks/use-credit-cards";
 import { usePeople } from "@/people/hooks/use-people";
@@ -10,9 +14,13 @@ import { showToast } from "@/shared/utils/toast";
 
 export default function PurchaseModalScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { purchases, createPurchase, updatePurchase, deletePurchase } = usePurchases();
+  const { purchases, isLoading, createPurchase, updatePurchase, deletePurchase } = usePurchases();
   const { cards } = useCreditCards();
   const { people } = usePeople();
+  const colorScheme = useColorScheme() === "dark" ? "dark" : "light";
+  const theme = THEME[colorScheme];
+
+  const isEditMode = Boolean(id);
 
   const purchaseToEdit = React.useMemo(() => {
     if (!id) return null;
@@ -49,12 +57,42 @@ export default function PurchaseModalScreen() {
     }
   };
 
+  if (isEditMode && !purchaseToEdit) {
+    const isStillLoading = isLoading || purchases.length === 0;
+    return (
+      <ModalSheet>
+        <ModalSheet.Header
+          title={isStillLoading ? "Editar Compra" : "Compra não encontrada"}
+          subtitle={
+            isStillLoading
+              ? "Carregando dados da compra..."
+              : "Não foi possível localizar esta compra para edição."
+          }
+        />
+        <ModalSheet.Body>
+          {isStillLoading ? (
+            <View className="items-center justify-center py-10">
+              <ActivityIndicator size="large" color={theme.primary} />
+            </View>
+          ) : null}
+        </ModalSheet.Body>
+        {!isStillLoading ? (
+          <ModalSheet.Footer>
+            <Button variant="secondary" className="flex-1" onPress={() => router.back()}>
+              <Text>Fechar</Text>
+            </Button>
+          </ModalSheet.Footer>
+        ) : null}
+      </ModalSheet>
+    );
+  }
+
   return (
     <ModalSheet>
       <ModalSheet.Header
-        title={purchaseToEdit ? "Editar Compra" : "Nova Compra"}
+        title={isEditMode ? "Editar Compra" : "Nova Compra"}
         subtitle={
-          purchaseToEdit
+          isEditMode
             ? "Edite descrição, data ou ajuste o rateio com pessoas"
             : "Cadastre despesas à vista ou parcele no cartão"
         }

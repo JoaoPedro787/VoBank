@@ -439,12 +439,12 @@ export function EditPurchaseForm({
           </Button>
         ) : null}
         <Button
-          className="flex-1"
+          className="flex-1 px-3"
           loading={isSubmitting}
           onPress={handleSubmit}
           disabled={isSubmitting || isDeleting}
         >
-          <Text>{isSubmitting ? "Salvando..." : "Salvar Alterações"}</Text>
+          <Text numberOfLines={1}>{isSubmitting ? "Salvando..." : "Salvar"}</Text>
         </Button>
       </ModalSheet.Footer>
 
