@@ -420,6 +420,11 @@ jest.mock("react-native-reanimated", () => {
     useSharedValue: (init: any) => ({ value: init }),
     useReducedMotion: jest.fn(() => false),
     useAnimatedStyle: (fn: () => any) => fn(),
+    Easing: {
+      out: (fn: any) => fn,
+      inOut: (fn: any) => fn,
+      cubic: (t: number) => t,
+    },
     withTiming: (val: any, _cfg?: any, cb?: (finished: boolean) => void) => {
       cb?.(true);
       return val;

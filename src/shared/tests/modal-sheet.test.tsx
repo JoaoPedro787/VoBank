@@ -47,18 +47,6 @@ describe("ModalSheet Compound Component (TDD & Unit)", () => {
       expect(element).toBeDefined();
       expect(element.props.showGrabHandle).toBe(false);
     });
-
-    it("should support controlled Portal BottomSheet with isPresented and onDismiss", () => {
-      const handleDismiss = jest.fn();
-      const element = (
-        <ModalSheet isPresented={true} onDismiss={handleDismiss} testID="test-sheet">
-          <RNText>Controlled Sheet</RNText>
-        </ModalSheet>
-      );
-      expect(element).toBeDefined();
-      expect(element.props.isPresented).toBe(true);
-      expect(element.props.onDismiss).toBe(handleDismiss);
-    });
   });
 
   describe("ModalSheet.Header Subcomponent", () => {
@@ -178,6 +166,11 @@ describe("ModalSheet Compound Component (TDD & Unit)", () => {
       expect(ModalSheet.Body).toBeDefined();
       expect(ModalSheet.Footer).toBeDefined();
       expect(ModalSheet.GrabHandle).toBeDefined();
+    });
+
+    it("should render ModalSheetBody with flex-1 so sheet content fills native formSheet", () => {
+      const rendered = ModalSheetBody({ children: <RNText>Parcelas</RNText> });
+      expect(rendered.props.className).toContain("flex-1");
     });
   });
 });

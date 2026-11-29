@@ -92,7 +92,6 @@ export function PurchaseQuickPaySheet({
   const handleEditPress = () => {
     if (!purchase) return;
     void hapticFeedback.selection();
-    onClose();
     onEditPurchase(purchase);
   };
 
@@ -135,16 +134,13 @@ export function PurchaseQuickPaySheet({
   const now = new Date();
   const totalInstallments = purchase?.totalInstallments || sortedInstallments.length || 1;
 
+  if (!purchase) {
+    return null;
+  }
+
   return (
-    <ModalSheet
-      isPresented={Boolean(purchase)}
-      onDismiss={onClose}
-      testID="purchase-quick-pay-sheet"
-    >
-      <ModalSheet.Header
-        title={purchase?.description ?? ""}
-        subtitle={purchase ? buildPurchaseSubtitle(purchase) : undefined}
-      >
+    <ModalSheet testID="purchase-quick-pay-sheet">
+      <ModalSheet.Header title={purchase.description} subtitle={buildPurchaseSubtitle(purchase)}>
         {paymentSummary ? (
           <View className="mt-2 flex-row items-center justify-between gap-2">
             <Badge variant={paymentSummary.variant}>

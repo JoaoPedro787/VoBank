@@ -15,7 +15,6 @@ import {
 } from "phosphor-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PurchaseCard } from "@/purchases/components/PurchaseCard";
-import { PurchaseQuickPaySheet } from "@/purchases/components/PurchaseQuickPaySheet";
 import { usePurchases } from "@/purchases/hooks/use-purchases";
 import { PurchaseClient } from "@/purchases/types/purchases.types";
 import { filterPurchases, PurchaseStatusFilter } from "@/purchases/utils/purchases-filter";
@@ -59,7 +58,7 @@ export default function PurchasesScreen() {
   const insets = useSafeAreaInsets();
   const { isDark } = useTheme();
   const theme = THEME[isDark ? "dark" : "light"];
-  const { purchases, isLoading, error, fetchPurchases, toggleSplitPaid } = usePurchases();
+  const { purchases, isLoading, error, fetchPurchases } = usePurchases();
 
   useFocusEffect(
     React.useCallback(() => {
@@ -70,7 +69,6 @@ export default function PurchasesScreen() {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<PurchaseStatusFilter>("all");
   const [groupBy, setGroupBy] = React.useState<PurchaseGroupBy>("status");
-  const [selectedPurchaseId, setSelectedPurchaseId] = React.useState<string | null>(null);
 
   const handleResetFilters = () => {
     void hapticFeedback.selection();
@@ -92,11 +90,6 @@ export default function PurchasesScreen() {
     return groupPurchases(filteredPurchases, groupBy);
   }, [filteredPurchases, groupBy]);
 
-  const selectedPurchase = React.useMemo(() => {
-    if (!selectedPurchaseId) return null;
-    return purchases.find((p) => p.id === selectedPurchaseId) ?? null;
-  }, [purchases, selectedPurchaseId]);
-
   const activeGroupOption = GROUP_OPTIONS.find((opt) => opt.key === groupBy) ?? GROUP_OPTIONS[0];
 
   const handleOpenCreate = () => {
@@ -112,7 +105,10 @@ export default function PurchasesScreen() {
 
   const handleSelectPurchase = (purchase: PurchaseClient) => {
     void hapticFeedback.selection();
-    setSelectedPurchaseId(purchase.id);
+    router.push({
+      pathname: "/(modals)/purchase-installments",
+      params: { id: purchase.id },
+    });
   };
 
   return (
@@ -350,13 +346,6 @@ export default function PurchasesScreen() {
           )}
         />
       )}
-
-      <PurchaseQuickPaySheet
-        purchase={selectedPurchase}
-        onClose={() => setSelectedPurchaseId(null)}
-        onToggleSplitPaid={toggleSplitPaid}
-        onEditPurchase={handleOpenEdit}
-      />
     </View>
   );
 }

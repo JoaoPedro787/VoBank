@@ -126,16 +126,15 @@ describe("PurchaseQuickPaySheet (TDD & Unit)", () => {
     jest.restoreAllMocks();
   });
 
-  it("should set isPresented=false when purchase is null", () => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const rendered: any = PurchaseQuickPaySheet({
+  it("should return null when purchase is null", () => {
+    const rendered = PurchaseQuickPaySheet({
       purchase: null,
       onClose: jest.fn(),
       onToggleSplitPaid: jest.fn(),
       onEditPurchase: jest.fn(),
     });
 
-    expect(rendered.props.isPresented).toBe(false);
+    expect(rendered).toBeNull();
   });
 
   it("should render installments and toggle an unpaid split in 1 tap", async () => {
@@ -149,7 +148,7 @@ describe("PurchaseQuickPaySheet (TDD & Unit)", () => {
       onEditPurchase: jest.fn(),
     });
 
-    expect(rendered.props.isPresented).toBe(true);
+    expect(rendered.props.testID).toBe("purchase-quick-pay-sheet");
 
     const [split2Button] = findElementsByTestID(rendered, "quick-pay-split-sp-2");
     expect(split2Button).toBeDefined();
@@ -200,7 +199,7 @@ describe("PurchaseQuickPaySheet (TDD & Unit)", () => {
     );
   });
 
-  it("should close sheet and navigate to edit purchase when tapping 'Editar compra'", () => {
+  it("should navigate to edit purchase when tapping 'Editar compra'", () => {
     const onClose = jest.fn();
     const onEditPurchase = jest.fn();
 
@@ -217,7 +216,6 @@ describe("PurchaseQuickPaySheet (TDD & Unit)", () => {
 
     editButton.props.onPress();
 
-    expect(onClose).toHaveBeenCalledTimes(1);
     expect(onEditPurchase).toHaveBeenCalledWith(mockPurchase);
   });
 });
