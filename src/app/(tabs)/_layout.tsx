@@ -4,10 +4,12 @@ import { useColorScheme } from "nativewind";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CreditCard, Receipt, SquaresFour, Users } from "phosphor-react-native";
 import { THEME } from "@/shared/constants/colors";
+import { useNavigationTransitions } from "@/shared/hooks/useNavigationTransitions";
 import { hapticFeedback } from "@/shared/utils/haptics";
 
 export default function TabsLayout() {
   const { colorScheme } = useColorScheme();
+  const { tabsScreenOptions } = useNavigationTransitions();
   const theme = THEME[colorScheme === "dark" ? "dark" : "light"];
   const insets = useSafeAreaInsets();
 
@@ -19,6 +21,7 @@ export default function TabsLayout() {
         },
       }}
       screenOptions={{
+        ...tabsScreenOptions,
         headerShown: false,
         tabBarButton: ({ ref: _ref, ...props }) => (
           <Pressable {...props} android_ripple={undefined} style={props.style}>

@@ -418,6 +418,7 @@ jest.mock("react-native-reanimated", () => {
       createAnimatedComponent: (Comp: any) => Comp,
     },
     useSharedValue: (init: any) => ({ value: init }),
+    useReducedMotion: jest.fn(() => false),
     useAnimatedStyle: (fn: () => any) => fn(),
     withTiming: (val: any, _cfg?: any, cb?: (finished: boolean) => void) => {
       cb?.(true);

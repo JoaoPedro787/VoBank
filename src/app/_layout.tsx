@@ -13,6 +13,7 @@ import { Toaster } from "sonner-native";
 import { AuthProvider } from "@/auth/hooks/use-auth";
 import { notificationService } from "@/notifications/services/notification.service";
 import { DarkNavTheme, LightNavTheme, THEME } from "@/shared/constants/theme";
+import { useNavigationTransitions } from "@/shared/hooks/useNavigationTransitions";
 import { useTheme } from "@/shared/hooks/useTheme";
 import cabinetGroteskBold from "../../assets/fonts/CabinetGrotesk-Bold.otf";
 import cabinetGroteskExtrabold from "../../assets/fonts/CabinetGrotesk-Extrabold.otf";
@@ -30,6 +31,7 @@ void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const { isDark, initTheme } = useTheme();
+  const { stackScreenOptions } = useNavigationTransitions();
   const theme = THEME[isDark ? "dark" : "light"];
 
   const [fontsLoaded, fontError] = useFonts({
@@ -63,7 +65,7 @@ export default function RootLayout() {
           <AuthProvider>
             <ThemeProvider value={isDark ? DarkNavTheme : LightNavTheme}>
               <StatusBar style={isDark ? "light" : "dark"} />
-              <Stack screenOptions={{ headerShown: false }}>
+              <Stack screenOptions={stackScreenOptions}>
                 <Stack.Screen name="index" options={{ headerShown: false }} />
                 <Stack.Screen name="(auth)" options={{ headerShown: false }} />
                 <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
