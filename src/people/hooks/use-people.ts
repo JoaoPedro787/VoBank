@@ -30,6 +30,7 @@ export function usePeople() {
 
   const createPerson = React.useCallback(
     async (data: CreatePersonData): Promise<Person> => {
+      // TODO: Extrair abstração para verificação de autenticação e tratamento de erros repetidos nos hooks
       if (!token) throw new Error("Usuário não autenticado");
       setError(null);
       const created = await peopleApiService.create(token, data);

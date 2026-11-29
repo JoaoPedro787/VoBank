@@ -34,6 +34,7 @@ export function useCreditCards() {
 
   const createCard = React.useCallback(
     async (data: CreateCreditCardData): Promise<CreditCard> => {
+      // TODO: Extrair abstração para verificação de autenticação e tratamento de erros repetidos nos hooks
       if (!token) throw new Error("Usuário não autenticado");
       setError(null);
       const created = await creditCardsApiService.create(token, data);

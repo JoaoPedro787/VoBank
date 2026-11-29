@@ -42,6 +42,7 @@ export function usePurchases(initialFilters?: ListPurchasesFilters) {
 
   const createPurchase = React.useCallback(
     async (data: CreatePurchaseData): Promise<PurchaseClient> => {
+      // TODO: Extrair abstração para verificação de autenticação e tratamento de erros repetidos nos hooks
       if (!token) throw new Error("Usuário não autenticado");
       setError(null);
       const created = await purchasesApiService.create(token, data);

@@ -61,6 +61,7 @@ export function useDashboard() {
   };
 
   const toggleSplitPaid = async (splitId: string, currentPaid: boolean) => {
+    // TODO: Extrair abstração para verificação de autenticação e tratamento de erros repetidos nos hooks
     if (!token) throw new Error("Usuário não autenticado");
     try {
       const willBePaid = !currentPaid;

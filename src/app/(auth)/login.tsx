@@ -28,6 +28,7 @@ export default function LoginScreen() {
   const handleLogin = async () => {
     setErrorMessage(null);
 
+    // TODO: Adicionar validação no frontend (ex: formato de e-mail, tamanho mínimo de senha) para evitar requisições desnecessárias na API
     if (!email.trim()) {
       setErrorMessage("Por favor, insira o seu e-mail.");
       return;
