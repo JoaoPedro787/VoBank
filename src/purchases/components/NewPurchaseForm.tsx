@@ -1,15 +1,15 @@
 import * as React from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import {
-  AlertCircle,
-  Banknote,
-  Calendar,
+  WarningCircle,
+  Money,
+  CalendarBlank,
   CreditCard as CardIcon,
   Minus,
   Plus,
   Users,
   Wallet,
-} from "lucide-react-native";
+} from "phosphor-react-native";
 import { CreditCard } from "@/credit-cards/types/credit-cards.types";
 import { Person } from "@/people/types/people.types";
 import { DatePicker } from "@/shared/components/DatePicker";
@@ -247,7 +247,7 @@ export function NewPurchaseForm({ cards, people, onSave, onCancel }: NewPurchase
     <>
       <ModalSheet.Body>
         {error ? (
-          <Alert variant="destructive" icon={AlertCircle}>
+          <Alert variant="destructive" icon={WarningCircle}>
             <AlertDescription className="font-sans-medium">{error}</AlertDescription>
           </Alert>
         ) : null}
@@ -277,7 +277,7 @@ export function NewPurchaseForm({ cards, people, onSave, onCancel }: NewPurchase
               accessibilityRole="button"
               accessibilityLabel="Selecionar data da compra no calendário"
             >
-              <Icon as={Calendar} size={14} className="text-primary" />
+              <Icon as={CalendarBlank} size={14} className="text-primary" />
               <Text className="font-sans-medium text-sm text-foreground">
                 Data da Compra{" "}
                 <Text variant="muted" className="text-xs">
@@ -318,7 +318,7 @@ export function NewPurchaseForm({ cards, people, onSave, onCancel }: NewPurchase
                 accessibilityLabel="Abrir calendário"
                 testID="open-new-purchase-date-picker-button"
               >
-                <Icon as={Calendar} size={18} className="text-primary" />
+                <Icon as={CalendarBlank} size={18} className="text-primary" />
               </Pressable>
             }
           />
@@ -361,7 +361,7 @@ export function NewPurchaseForm({ cards, people, onSave, onCancel }: NewPurchase
               <Text>Débito</Text>
             </ToggleGroupItem>
             <ToggleGroupItem value="cash" className="flex-1">
-              <ToggleGroupIcon as={Banknote} size={15} />
+              <ToggleGroupIcon as={Money} size={15} />
               <Text>À Vista</Text>
             </ToggleGroupItem>
           </ToggleGroup>

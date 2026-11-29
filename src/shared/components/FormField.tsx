@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Pressable, View, type TextInput, type TextInputProps } from "react-native";
-import { Eye, EyeOff } from "lucide-react-native";
+import { Eye, EyeSlash } from "phosphor-react-native";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Icon } from "@/shared/components/ui/icon";
@@ -85,7 +85,7 @@ export const FormField = React.forwardRef<React.ElementRef<typeof TextInput>, Fo
                 className="absolute right-2.5 z-10 h-8 w-8 items-center justify-center rounded-lg active:bg-accent"
               >
                 <Icon
-                  as={isPasswordVisible ? EyeOff : Eye}
+                  as={isPasswordVisible ? EyeSlash : Eye}
                   size={18}
                   className="text-muted-foreground"
                 />

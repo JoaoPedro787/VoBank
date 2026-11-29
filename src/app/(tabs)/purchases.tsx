@@ -2,17 +2,17 @@ import * as React from "react";
 import { FlatList, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import {
-  AlertCircle,
-  Calendar,
+  WarningCircle,
+  CalendarBlank,
   CreditCard as CardIcon,
-  Layers,
+  Stack,
   Plus,
-  RotateCcw,
-  Search,
+  ArrowCounterClockwise,
+  MagnifyingGlass,
   ShoppingBag,
   Users,
   X,
-} from "lucide-react-native";
+} from "phosphor-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PurchaseCard } from "@/purchases/components/PurchaseCard";
 import { PurchaseQuickPaySheet } from "@/purchases/components/PurchaseQuickPaySheet";
@@ -38,10 +38,10 @@ const GROUP_OPTIONS: Array<{
   key: PurchaseGroupBy;
   label: string;
   subtitleLabel: string;
-  icon: typeof Layers;
+  icon: typeof Stack;
 }> = [
-  { key: "status", label: "Status", subtitleLabel: "Status", icon: Layers },
-  { key: "date", label: "Data", subtitleLabel: "Data", icon: Calendar },
+  { key: "status", label: "Status", subtitleLabel: "Status", icon: Stack },
+  { key: "date", label: "Data", subtitleLabel: "Data", icon: CalendarBlank },
   { key: "card", label: "Cartão", subtitleLabel: "Cartão", icon: CardIcon },
   { key: "person", label: "Pessoa", subtitleLabel: "Pessoa", icon: Users },
 ];
@@ -147,7 +147,7 @@ export default function PurchasesScreen() {
 
       {/* Erro */}
       {error ? (
-        <Alert variant="destructive" icon={AlertCircle} className="m-4 items-center">
+        <Alert variant="destructive" icon={WarningCircle} className="m-4 items-center">
           <View className="flex-row items-center justify-between gap-2">
             <AlertDescription className="flex-1 font-sans-medium">{error}</AlertDescription>
             <Button variant="ghost" size="sm" onPress={() => fetchPurchases()}>
@@ -192,7 +192,7 @@ export default function PurchasesScreen() {
               {/* Barra de Busca Textual */}
               <View className="relative flex-row items-center">
                 <View className="pointer-events-none absolute left-3.5 z-10">
-                  <Icon as={Search} size={16} className="text-muted-foreground" />
+                  <Icon as={MagnifyingGlass} size={16} className="text-muted-foreground" />
                 </View>
                 <Input
                   className="h-11 bg-card pl-10 pr-10 text-sm"
@@ -283,7 +283,7 @@ export default function PurchasesScreen() {
                     onPress={handleResetFilters}
                     className="flex-row items-center gap-1 active:opacity-70"
                   >
-                    <Icon as={RotateCcw} size={12} className="text-primary" />
+                    <Icon as={ArrowCounterClockwise} size={12} className="text-primary" />
                     <Text className="font-sans-semibold text-xs text-primary">Limpar filtros</Text>
                   </Pressable>
                 </View>

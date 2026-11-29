@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import { AlertCircle, Check, User } from "lucide-react-native";
+import { Check, User, WarningCircle } from "phosphor-react-native";
 import { FormField } from "@/shared/components/FormField";
 import { ModalSheet } from "@/shared/components/ModalSheet";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
@@ -62,7 +62,7 @@ export function PersonForm({ personToEdit, onSave, onCancel }: PersonFormProps) 
     <>
       <ModalSheet.Body>
         {error ? (
-          <Alert variant="destructive" icon={AlertCircle}>
+          <Alert variant="destructive" icon={WarningCircle}>
             <AlertDescription className="font-sans-medium">{error}</AlertDescription>
           </Alert>
         ) : null}

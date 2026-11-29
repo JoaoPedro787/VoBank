@@ -2,14 +2,14 @@ import * as React from "react";
 import { FlatList, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import {
-  AlertCircle,
-  AlertTriangle,
-  CheckCircle2,
+  WarningCircle,
+  Warning,
+  CheckCircle,
   Clock,
   Plus,
   ShoppingBag,
   Users,
-} from "lucide-react-native";
+} from "phosphor-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/auth/hooks/use-auth";
 import { MonthSelector } from "@/dashboard/components/MonthSelector";
@@ -168,7 +168,7 @@ export default function HomeScreen() {
 
       {/* Erro */}
       {error ? (
-        <Alert variant="destructive" icon={AlertCircle} className="m-4 items-center">
+        <Alert variant="destructive" icon={WarningCircle} className="m-4 items-center">
           <View className="flex-row items-center justify-between gap-2">
             <AlertDescription className="flex-1 font-sans-medium">{error}</AlertDescription>
             <Button variant="ghost" size="sm" onPress={() => fetchDashboard(month, year)}>
@@ -391,12 +391,12 @@ export default function HomeScreen() {
                     >
                       {item.isPaid ? (
                         <Badge variant="success">
-                          <Icon as={CheckCircle2} size={12} />
+                          <Icon as={CheckCircle} size={12} />
                           <Text>Pago</Text>
                         </Badge>
                       ) : item.isOverdue ? (
                         <Badge variant="destructive">
-                          <Icon as={AlertTriangle} size={12} />
+                          <Icon as={Warning} size={12} />
                           <Text>Vencido</Text>
                         </Badge>
                       ) : (

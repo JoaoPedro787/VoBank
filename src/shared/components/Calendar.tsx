@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Pressable, View } from "react-native";
-import { ChevronLeft, ChevronRight } from "lucide-react-native";
+import { CaretLeft, CaretRight } from "phosphor-react-native";
 import { Button } from "@/shared/components/ui/button";
 import { Icon } from "@/shared/components/ui/icon";
 import { Text } from "@/shared/components/ui/text";
@@ -160,7 +160,7 @@ export function Calendar({
           testID={`${testID}-prev-month`}
           className="h-9 w-9"
         >
-          <Icon as={ChevronLeft} size={18} className="text-foreground" />
+          <Icon as={CaretLeft} size={18} className="text-foreground" />
         </Button>
 
         <View className="flex-1 flex-row items-center justify-center gap-2">
@@ -187,7 +187,7 @@ export function Calendar({
           testID={`${testID}-next-month`}
           className="h-9 w-9"
         >
-          <Icon as={ChevronRight} size={18} className="text-foreground" />
+          <Icon as={CaretRight} size={18} className="text-foreground" />
         </Button>
       </View>
 

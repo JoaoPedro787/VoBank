@@ -1,6 +1,6 @@
 import * as React from "react";
 import { View } from "react-native";
-import { AlertTriangle, CheckCircle2, Clock } from "lucide-react-native";
+import { CheckCircle, Clock, Warning } from "phosphor-react-native";
 import { AnimatedScaleFade } from "@/shared/components/AnimatedScaleFade";
 import { Card } from "@/shared/components/ui/card";
 import { Icon } from "@/shared/components/ui/icon";
@@ -35,7 +35,7 @@ export function MonthlyMetricsCard({ data }: MonthlyMetricsCardProps) {
           {/* Já Pago */}
           <View className="flex-1 rounded-2xl border border-success/25 bg-success/10 px-2.5 py-2.5">
             <View className="mb-1 flex-row items-center gap-1.5">
-              <Icon as={CheckCircle2} size={14} className="text-success" />
+              <Icon as={CheckCircle} size={14} className="text-success" />
               <Text numberOfLines={1} className="font-sans-semibold text-xs text-success">
                 Pago
               </Text>
@@ -79,7 +79,7 @@ export function MonthlyMetricsCard({ data }: MonthlyMetricsCardProps) {
           >
             <View className="mb-1 flex-row items-center gap-1.5">
               <Icon
-                as={AlertTriangle}
+                as={Warning}
                 size={14}
                 className={data.totalOverdue > 0 ? "text-destructive" : "text-muted-foreground"}
               />

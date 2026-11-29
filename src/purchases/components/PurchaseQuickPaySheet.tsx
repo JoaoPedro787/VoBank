@@ -1,6 +1,6 @@
 import * as React from "react";
 import { ActivityIndicator, Pressable, View, useColorScheme } from "react-native";
-import { AlertTriangle, CheckCircle2, Clock, Pencil } from "lucide-react-native";
+import { Warning, CheckCircle, Clock, PencilSimple } from "phosphor-react-native";
 import { ModalSheet } from "@/shared/components/ModalSheet";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import { Badge } from "@/shared/components/ui/badge";
@@ -109,7 +109,7 @@ export function PurchaseQuickPaySheet({
     if (split.isPaid) {
       return (
         <Badge variant="success" className="gap-1 px-2.5 py-1">
-          <Icon as={CheckCircle2} size={12} />
+          <Icon as={CheckCircle} size={12} />
           <Text>Pago</Text>
         </Badge>
       );
@@ -118,7 +118,7 @@ export function PurchaseQuickPaySheet({
     if (isPastDue) {
       return (
         <Badge variant="destructive" className="gap-1 px-2.5 py-1">
-          <Icon as={AlertTriangle} size={12} />
+          <Icon as={Warning} size={12} />
           <Text>Vencido</Text>
         </Badge>
       );
@@ -159,7 +159,7 @@ export function PurchaseQuickPaySheet({
 
       <ModalSheet.Body>
         {paymentSummary?.category === "paid" ? (
-          <Alert variant="success" icon={CheckCircle2}>
+          <Alert variant="success" icon={CheckCircle}>
             <AlertDescription className="font-sans-medium text-foreground">
               Compra quitada. Toque em qualquer parcela abaixo se precisar reabrir.
             </AlertDescription>
@@ -286,7 +286,7 @@ export function PurchaseQuickPaySheet({
           onPress={handleEditPress}
           testID="quick-pay-edit-button"
         >
-          <Icon as={Pencil} size={15} className="text-foreground" />
+          <Icon as={PencilSimple} size={15} className="text-foreground" />
           <Text>Editar compra</Text>
         </Button>
         <Button

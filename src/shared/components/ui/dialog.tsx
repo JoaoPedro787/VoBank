@@ -1,5 +1,5 @@
 import * as DialogPrimitive from "@rn-primitives/dialog";
-import { X } from "lucide-react-native";
+import { X } from "phosphor-react-native";
 import * as React from "react";
 import { Platform, View, type ViewProps } from "react-native";
 import { Icon } from "@/shared/components/ui/icon";

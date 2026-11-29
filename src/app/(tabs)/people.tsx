@@ -1,7 +1,7 @@
 import * as React from "react";
 import { FlatList, RefreshControl, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import { AlertCircle, Pencil, Plus, Trash2, Users } from "lucide-react-native";
+import { WarningCircle, PencilSimple, Plus, Trash, Users } from "phosphor-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePeople } from "@/people/hooks/use-people";
 import { Person } from "@/people/types/people.types";
@@ -95,7 +95,7 @@ export default function PeopleScreen() {
 
       {/* Error state banner */}
       {error ? (
-        <Alert variant="destructive" icon={AlertCircle} className="m-4 items-center">
+        <Alert variant="destructive" icon={WarningCircle} className="m-4 items-center">
           <View className="flex-row items-center justify-between gap-2">
             <AlertDescription className="flex-1 font-sans-medium">{error}</AlertDescription>
             <Button variant="ghost" size="sm" onPress={fetchPeople}>
@@ -178,7 +178,7 @@ export default function PeopleScreen() {
                   className="h-9 w-9 bg-background/70"
                   accessibilityLabel="Editar pessoa"
                 >
-                  <Icon as={Pencil} size={16} className="text-primary" />
+                  <Icon as={PencilSimple} size={16} className="text-primary" />
                 </Button>
                 <Button
                   variant="ghost"
@@ -187,7 +187,7 @@ export default function PeopleScreen() {
                   className="h-9 w-9 bg-destructive/10"
                   accessibilityLabel="Excluir pessoa"
                 >
-                  <Icon as={Trash2} size={16} className="text-destructive" />
+                  <Icon as={Trash} size={16} className="text-destructive" />
                 </Button>
               </View>
             </Card>

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Pressable, View } from "react-native";
-import { Calendar, ChevronLeft, ChevronRight } from "lucide-react-native";
+import { CalendarBlank, CaretLeft, CaretRight } from "phosphor-react-native";
 import { MonthYearPicker } from "@/shared/components/MonthYearPicker";
 import { Button } from "@/shared/components/ui/button";
 import { Icon } from "@/shared/components/ui/icon";
@@ -49,7 +49,7 @@ export function MonthSelector({
           className="h-8 w-8 rounded-xl bg-background/70"
           accessibilityLabel="Mês anterior"
         >
-          <Icon as={ChevronLeft} size={18} className="text-primary" />
+          <Icon as={CaretLeft} size={18} className="text-primary" />
         </Button>
 
         <Pressable
@@ -60,7 +60,7 @@ export function MonthSelector({
           testID="month-selector-title-button"
         >
           <View className="h-7 w-7 items-center justify-center rounded-lg bg-primary/15">
-            <Icon as={Calendar} size={15} className="text-primary" />
+            <Icon as={CalendarBlank} size={15} className="text-primary" />
           </View>
           <Text variant="h4" className="text-base tracking-tight">
             {monthName} {year}
@@ -74,7 +74,7 @@ export function MonthSelector({
           className="h-8 w-8 rounded-xl bg-background/70"
           accessibilityLabel="Próximo mês"
         >
-          <Icon as={ChevronRight} size={18} className="text-primary" />
+          <Icon as={CaretRight} size={18} className="text-primary" />
         </Button>
       </View>
 

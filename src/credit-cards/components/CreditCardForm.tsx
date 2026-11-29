@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import { AlertCircle, Calendar, Check } from "lucide-react-native";
+import { CalendarBlank, Check, WarningCircle } from "phosphor-react-native";
 import { FormField } from "@/shared/components/FormField";
 import { ModalSheet } from "@/shared/components/ModalSheet";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
@@ -121,7 +121,7 @@ export function CreditCardForm({ cardToEdit, onSave, onCancel }: CreditCardFormP
 
           <View className="z-10 flex-row items-end justify-between border-t border-white/20 pt-2">
             <View className="flex-row items-center gap-1.5">
-              <Icon as={Calendar} size={14} className="text-white" />
+              <Icon as={CalendarBlank} size={14} className="text-white" />
               <View>
                 <Text className="font-sans-medium text-[10px] text-white/75">
                   Fechamento / Vencimento
@@ -141,7 +141,7 @@ export function CreditCardForm({ cardToEdit, onSave, onCancel }: CreditCardFormP
         </View>
 
         {error ? (
-          <Alert variant="destructive" icon={AlertCircle}>
+          <Alert variant="destructive" icon={WarningCircle}>
             <AlertDescription className="font-sans-medium">{error}</AlertDescription>
           </Alert>
         ) : null}

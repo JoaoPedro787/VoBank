@@ -5,7 +5,7 @@ import { useFonts } from "expo-font";
 import { Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { AlertCircle, AlertTriangle, CheckCircle2 } from "lucide-react-native";
+import { IconContext, Warning, WarningCircle, CheckCircle } from "phosphor-react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { configureReanimatedLogger, ReanimatedLogLevel } from "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -59,52 +59,54 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <AuthProvider>
-          <ThemeProvider value={isDark ? DarkNavTheme : LightNavTheme}>
-            <StatusBar style={isDark ? "light" : "dark"} />
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="index" options={{ headerShown: false }} />
-              <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen
-                name="(modals)"
-                options={{
-                  presentation: "formSheet",
-                  sheetAllowedDetents: [0.6, 0.9],
-                  sheetGrabberVisible: true,
-                  sheetCornerRadius: 24,
-                  headerShown: false,
+        <IconContext.Provider value={{ weight: "regular" }}>
+          <AuthProvider>
+            <ThemeProvider value={isDark ? DarkNavTheme : LightNavTheme}>
+              <StatusBar style={isDark ? "light" : "dark"} />
+              <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="index" options={{ headerShown: false }} />
+                <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                <Stack.Screen
+                  name="(modals)"
+                  options={{
+                    presentation: "formSheet",
+                    sheetAllowedDetents: [0.6, 0.9],
+                    sheetGrabberVisible: true,
+                    sheetCornerRadius: 24,
+                    headerShown: false,
+                  }}
+                />
+              </Stack>
+              <Toaster
+                position="top-center"
+                theme={isDark ? "dark" : "light"}
+                icons={{
+                  success: <CheckCircle size={18} color={theme.success} weight="regular" />,
+                  error: <WarningCircle size={18} color={theme.destructive} weight="regular" />,
+                  warning: <Warning size={18} color={theme.warning} weight="regular" />,
+                }}
+                toastOptions={{
+                  style: {
+                    backgroundColor: theme.popover,
+                    borderColor: theme.border,
+                    borderWidth: 1,
+                    borderRadius: 14,
+                  },
+                  titleStyle: {
+                    color: theme.foreground,
+                    fontFamily: "Switzer-Medium",
+                  },
+                  descriptionStyle: {
+                    color: theme.mutedForeground,
+                    fontFamily: "Switzer-Regular",
+                  },
                 }}
               />
-            </Stack>
-            <Toaster
-              position="top-center"
-              theme={isDark ? "dark" : "light"}
-              icons={{
-                success: <CheckCircle2 size={18} color={theme.success} />,
-                error: <AlertCircle size={18} color={theme.destructive} />,
-                warning: <AlertTriangle size={18} color={theme.warning} />,
-              }}
-              toastOptions={{
-                style: {
-                  backgroundColor: theme.popover,
-                  borderColor: theme.border,
-                  borderWidth: 1,
-                  borderRadius: 14,
-                },
-                titleStyle: {
-                  color: theme.foreground,
-                  fontFamily: "Switzer-Medium",
-                },
-                descriptionStyle: {
-                  color: theme.mutedForeground,
-                  fontFamily: "Switzer-Regular",
-                },
-              }}
-            />
-            <PortalHost />
-          </ThemeProvider>
-        </AuthProvider>
+              <PortalHost />
+            </ThemeProvider>
+          </AuthProvider>
+        </IconContext.Provider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

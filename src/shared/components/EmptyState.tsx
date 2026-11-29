@@ -1,13 +1,13 @@
 import * as React from "react";
 import { View } from "react-native";
-import type { LucideIcon } from "lucide-react-native";
+import type { Icon as PhosphorIcon } from "phosphor-react-native";
 import { Button, type ButtonProps } from "@/shared/components/ui/button";
 import { Icon } from "@/shared/components/ui/icon";
 import { Text } from "@/shared/components/ui/text";
 import { cn } from "@/shared/lib/utils";
 
 export interface EmptyStateProps {
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   title: string;
   description: string;
   actionLabel?: string;

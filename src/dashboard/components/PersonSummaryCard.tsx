@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Pressable, View } from "react-native";
-import { AlertCircle, CheckCircle2, Clock } from "lucide-react-native";
+import { CheckCircle, Clock, WarningCircle } from "phosphor-react-native";
 import { Badge } from "@/shared/components/ui/badge";
 import { Icon } from "@/shared/components/ui/icon";
 import { Separator } from "@/shared/components/ui/separator";
@@ -39,7 +39,7 @@ export function PersonSummaryCard({ person, isSelected, onPress }: PersonSummary
 
         {person.overdueCount > 0 ? (
           <Badge variant="destructive" className="px-1.5 py-0.5">
-            <Icon as={AlertCircle} size={10} />
+            <Icon as={WarningCircle} size={10} />
             <Text numberOfLines={1} className="text-[10px]">
               {person.overdueCount} atrasada(s)
             </Text>
@@ -79,7 +79,7 @@ export function PersonSummaryCard({ person, isSelected, onPress }: PersonSummary
       {/* Mini Métricas: Pago, Pendente, Vencido */}
       <View className="flex-row items-center justify-between gap-1.5">
         <View className="min-w-0 flex-1 flex-row items-center gap-1">
-          <Icon as={CheckCircle2} size={12} className="text-success" />
+          <Icon as={CheckCircle} size={12} className="text-success" />
           <Text
             numberOfLines={1}
             adjustsFontSizeToFit
@@ -92,7 +92,7 @@ export function PersonSummaryCard({ person, isSelected, onPress }: PersonSummary
 
         {person.totalOverdue > 0 ? (
           <View className="min-w-0 flex-1 flex-row items-center justify-end gap-1">
-            <Icon as={AlertCircle} size={12} className="text-destructive" />
+            <Icon as={WarningCircle} size={12} className="text-destructive" />
             <Text
               numberOfLines={1}
               adjustsFontSizeToFit

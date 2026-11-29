@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Plus, Inbox } from "lucide-react-native";
+import { Plus, Tray } from "phosphor-react-native";
 import {
   Alert,
   AlertDescription,
@@ -205,7 +205,7 @@ describe("Shared React Native Reusables Components (TDD & Unit)", () => {
       const skeleton = <Skeleton className="h-10 w-full" />;
       const empty = (
         <EmptyState
-          icon={Inbox}
+          icon={Tray}
           title="Vazio"
           description="Sem itens"
           actionLabel="Criar"

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Pressable, View } from "react-native";
-import { AlertCircle, Calendar, Info, Lock, Trash2, Users } from "lucide-react-native";
+import { WarningCircle, CalendarBlank, Info, Lock, Trash, Users } from "phosphor-react-native";
 import { CreditCard } from "@/credit-cards/types/credit-cards.types";
 import { Person } from "@/people/types/people.types";
 import { DatePicker } from "@/shared/components/DatePicker";
@@ -203,7 +203,7 @@ export function EditPurchaseForm({
     <>
       <ModalSheet.Body>
         {error ? (
-          <Alert variant="destructive" icon={AlertCircle}>
+          <Alert variant="destructive" icon={WarningCircle}>
             <AlertDescription className="font-sans-medium">{error}</AlertDescription>
           </Alert>
         ) : null}
@@ -292,7 +292,7 @@ export function EditPurchaseForm({
               accessibilityRole="button"
               accessibilityLabel="Selecionar data da compra no calendário"
             >
-              <Icon as={Calendar} size={14} className="text-primary" />
+              <Icon as={CalendarBlank} size={14} className="text-primary" />
               <Text className="font-sans-medium text-sm text-foreground">Data da Compra</Text>
             </Pressable>
             <View className="flex-row gap-1.5">
@@ -328,7 +328,7 @@ export function EditPurchaseForm({
                 accessibilityLabel="Abrir calendário"
                 testID="open-edit-purchase-date-picker-button"
               >
-                <Icon as={Calendar} size={18} className="text-primary" />
+                <Icon as={CalendarBlank} size={18} className="text-primary" />
               </Pressable>
             }
           />
@@ -418,7 +418,7 @@ export function EditPurchaseForm({
               accessibilityRole="button"
               accessibilityLabel="Excluir esta compra"
             >
-              <Icon as={Trash2} size={16} className="text-destructive" />
+              <Icon as={Trash} size={16} className="text-destructive" />
               <Text className="font-sans-semibold text-xs text-destructive">
                 Excluir esta Compra
               </Text>

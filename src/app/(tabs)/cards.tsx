@@ -2,13 +2,13 @@ import * as React from "react";
 import { FlatList, Pressable, RefreshControl, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import {
-  AlertCircle,
-  Calendar,
+  WarningCircle,
+  CalendarBlank,
   CreditCard as CardIcon,
-  Pencil,
+  PencilSimple,
   Plus,
-  Trash2,
-} from "lucide-react-native";
+  Trash,
+} from "phosphor-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCreditCards } from "@/credit-cards/hooks/use-credit-cards";
 import { CreditCard } from "@/credit-cards/types/credit-cards.types";
@@ -101,7 +101,7 @@ export default function CardsScreen() {
 
       {/* Error state */}
       {error ? (
-        <Alert variant="destructive" icon={AlertCircle} className="m-4 items-center">
+        <Alert variant="destructive" icon={WarningCircle} className="m-4 items-center">
           <View className="flex-row items-center justify-between gap-2">
             <AlertDescription className="flex-1 font-sans-medium">{error}</AlertDescription>
             <Button variant="ghost" size="sm" onPress={fetchCards}>
@@ -179,14 +179,14 @@ export default function CardsScreen() {
                         className="h-8 w-8 items-center justify-center rounded-full active:scale-95 active:bg-white/20"
                         accessibilityLabel="Editar cartão"
                       >
-                        <Icon as={Pencil} size={15} className="text-white" />
+                        <Icon as={PencilSimple} size={15} className="text-white" />
                       </Pressable>
                       <Pressable
                         onPress={() => handleDelete(item)}
                         className="h-8 w-8 items-center justify-center rounded-full active:scale-95 active:bg-white/20"
                         accessibilityLabel="Excluir cartão"
                       >
-                        <Icon as={Trash2} size={15} className="text-red-200" />
+                        <Icon as={Trash} size={15} className="text-red-200" />
                       </Pressable>
                     </View>
                   </View>
@@ -194,7 +194,7 @@ export default function CardsScreen() {
 
                 <View className="z-10 flex-row items-center justify-between gap-2 border-t border-white/20 pt-3">
                   <View className="min-w-0 flex-1 flex-row items-center gap-2">
-                    <Icon as={Calendar} size={16} className="text-white" />
+                    <Icon as={CalendarBlank} size={16} className="text-white" />
                     <View className="min-w-0 flex-1">
                       <Text
                         numberOfLines={1}

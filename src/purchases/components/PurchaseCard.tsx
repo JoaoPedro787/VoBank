@@ -1,15 +1,15 @@
 import * as React from "react";
 import { Pressable, View } from "react-native";
 import {
-  AlertTriangle,
-  Banknote,
-  Calendar,
-  CheckCircle2,
+  Warning,
+  Money,
+  CalendarBlank,
+  CheckCircle,
   Clock,
-  Pencil,
+  PencilSimple,
   Users,
   Wallet,
-} from "lucide-react-native";
+} from "phosphor-react-native";
 import { AnimatedScaleFade } from "@/shared/components/AnimatedScaleFade";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -74,11 +74,7 @@ export function PurchaseCard({ purchase, onPress, onPressEdit }: PurchaseCardPro
   const paymentStatus = React.useMemo(() => {
     const summary = getPurchasePaymentSummary(purchase);
     const icon =
-      summary.category === "paid"
-        ? CheckCircle2
-        : summary.category === "overdue"
-          ? AlertTriangle
-          : Clock;
+      summary.category === "paid" ? CheckCircle : summary.category === "overdue" ? Warning : Clock;
 
     return {
       label: summary.label,
@@ -115,7 +111,7 @@ export function PurchaseCard({ purchase, onPress, onPressEdit }: PurchaseCardPro
             {/* Data e Parcelas */}
             <View className="mt-1 flex-row flex-wrap items-center gap-2">
               <View className="flex-row items-center gap-1">
-                <Icon as={Calendar} size={12} className="text-muted-foreground" />
+                <Icon as={CalendarBlank} size={12} className="text-muted-foreground" />
                 <Text variant="muted" className="text-xs">
                   {formatDateBR(purchase.purchaseDate)}
                 </Text>
@@ -159,7 +155,7 @@ export function PurchaseCard({ purchase, onPress, onPressEdit }: PurchaseCardPro
               className="h-7 w-7 rounded-full bg-background/70"
               accessibilityLabel="Editar compra"
             >
-              <Icon as={Pencil} size={13} className="text-muted-foreground" />
+              <Icon as={PencilSimple} size={13} className="text-muted-foreground" />
             </Button>
           </View>
         </View>
@@ -190,7 +186,7 @@ export function PurchaseCard({ purchase, onPress, onPressEdit }: PurchaseCardPro
             </Badge>
           ) : (
             <Badge variant="warning" className="gap-1.5 px-2.5 py-1">
-              <Icon as={Banknote} size={12} />
+              <Icon as={Money} size={12} />
               <Text>À Vista</Text>
             </Badge>
           )}

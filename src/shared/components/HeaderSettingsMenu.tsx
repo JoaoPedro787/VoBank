@@ -1,7 +1,7 @@
 import * as React from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
-import { LogOut, Moon, Settings, Smartphone, Sun } from "lucide-react-native";
+import { DeviceMobile, Gear, Moon, SignOut, Sun } from "phosphor-react-native";
 import { useAuth } from "@/auth/hooks/use-auth";
 import { Button } from "@/shared/components/ui/button";
 import { Icon } from "@/shared/components/ui/icon";
@@ -31,7 +31,7 @@ const THEME_OPTIONS: Array<{
 }> = [
   { value: "light", label: "Claro", icon: Sun },
   { value: "dark", label: "Escuro", icon: Moon },
-  { value: "system", label: "Auto", icon: Smartphone },
+  { value: "system", label: "Auto", icon: DeviceMobile },
 ];
 
 /**
@@ -100,7 +100,7 @@ export function HeaderSettingsMenu({
             testID={`${testID}-trigger`}
             className="h-9 w-9 rounded-xl bg-secondary"
           >
-            <Icon as={Settings} size={17} className="text-foreground" />
+            <Icon as={Gear} size={17} className="text-foreground" />
           </Button>
         </PopoverTrigger>
 
@@ -155,7 +155,7 @@ export function HeaderSettingsMenu({
               testID={`${testID}-logout`}
               className="h-10 w-full justify-start gap-2.5 rounded-xl px-3 active:bg-destructive/15"
             >
-              <Icon as={LogOut} size={16} className="text-destructive" />
+              <Icon as={SignOut} size={16} className="text-destructive" />
               <Text className="font-sans-semibold text-sm text-destructive">Sair da conta</Text>
             </Button>
           </PopoverClose>

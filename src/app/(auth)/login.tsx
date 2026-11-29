@@ -1,7 +1,7 @@
 import * as React from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
-import { AlertCircle } from "lucide-react-native";
+import { WarningCircle } from "phosphor-react-native";
 import { AuthScreenContainer } from "@/auth/components/AuthScreenContainer";
 import { useAuth } from "@/auth/hooks/use-auth";
 import { FormField } from "@/shared/components/FormField";
@@ -71,7 +71,7 @@ export default function LoginScreen() {
 
         <CardContent className="gap-4">
           {errorMessage ? (
-            <Alert variant="destructive" icon={AlertCircle}>
+            <Alert variant="destructive" icon={WarningCircle}>
               <AlertDescription className="font-sans-medium text-sm">
                 {errorMessage}
               </AlertDescription>

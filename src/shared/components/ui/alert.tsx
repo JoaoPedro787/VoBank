@@ -1,5 +1,5 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import type { LucideIcon } from "lucide-react-native";
+import type { Icon as PhosphorIcon } from "phosphor-react-native";
 import * as React from "react";
 import { View, type ViewProps } from "react-native";
 import { Icon } from "@/shared/components/ui/icon";
@@ -36,7 +36,7 @@ const alertTextVariants = cva("text-foreground", {
 
 export type AlertProps = ViewProps &
   VariantProps<typeof alertVariants> & {
-    icon?: LucideIcon;
+    icon?: PhosphorIcon;
     iconClassName?: string;
   };
 
