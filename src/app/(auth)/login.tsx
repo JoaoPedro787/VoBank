@@ -1,19 +1,22 @@
 import * as React from "react";
-import { View, Text } from "react-native";
+import { View } from "react-native";
 import { router } from "expo-router";
-import { useAuth } from "@/auth/hooks/use-auth";
+import { WarningCircle } from "phosphor-react-native";
 import { AuthScreenContainer } from "@/auth/components/AuthScreenContainer";
+import { useAuth } from "@/auth/hooks/use-auth";
+import { FormField } from "@/shared/components/FormField";
+import { Logo } from "@/shared/components/Logo";
+import { Alert, AlertDescription } from "@/shared/components/ui/alert";
+import { Button } from "@/shared/components/ui/button";
 import {
   Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
-  CardDescription,
-  CardContent,
-  CardFooter,
-} from "@/shared/components/Card";
-import { Input } from "@/shared/components/Input";
-import { Button } from "@/shared/components/Button";
-import { Logo } from "@/shared/components/Logo";
+} from "@/shared/components/ui/card";
+import { Text } from "@/shared/components/ui/text";
 
 export default function LoginScreen() {
   const { login } = useAuth();
@@ -25,6 +28,7 @@ export default function LoginScreen() {
   const handleLogin = async () => {
     setErrorMessage(null);
 
+    // TODO: Adicionar validação no frontend (ex: formato de e-mail, tamanho mínimo de senha) para evitar requisições desnecessárias na API
     if (!email.trim()) {
       setErrorMessage("Por favor, insira o seu e-mail.");
       return;
@@ -50,15 +54,17 @@ export default function LoginScreen() {
     <AuthScreenContainer>
       <View className="mb-8 items-center">
         <Logo className="mb-3.5" />
-        <Text className="text-3xl font-extrabold tracking-tight text-foreground">VóBank</Text>
-        <Text className="mt-1 text-sm text-muted-foreground text-center">
+        <Text variant="h1" className="text-center">
+          VóBank
+        </Text>
+        <Text variant="muted" className="mt-1 text-center text-sm">
           Gerencie suas contas, cartões e divisões com facilidade
         </Text>
       </View>
 
-      <Card className="w-full border-border/70 shadow-sm">
+      <Card className="w-full">
         <CardHeader>
-          <CardTitle className="text-xl">Entrar na conta</CardTitle>
+          <CardTitle>Entrar na conta</CardTitle>
           <CardDescription>
             Informe seu e-mail e senha cadastrados para acessar o sistema.
           </CardDescription>
@@ -66,12 +72,14 @@ export default function LoginScreen() {
 
         <CardContent className="gap-4">
           {errorMessage ? (
-            <View className="rounded-xl border border-[#FF3B30]/20 bg-[#FF3B30]/10 p-3">
-              <Text className="text-sm font-medium text-[#FF3B30]">{errorMessage}</Text>
-            </View>
+            <Alert variant="destructive" icon={WarningCircle}>
+              <AlertDescription className="font-sans-medium text-sm">
+                {errorMessage}
+              </AlertDescription>
+            </Alert>
           ) : null}
 
-          <Input
+          <FormField
             label="E-mail"
             placeholder="seu.email@exemplo.com"
             keyboardType="email-address"
@@ -84,7 +92,7 @@ export default function LoginScreen() {
             }}
           />
 
-          <Input
+          <FormField
             label="Senha"
             placeholder="Sua senha secreta"
             showPasswordToggle
@@ -96,15 +104,18 @@ export default function LoginScreen() {
           />
         </CardContent>
 
-        <CardFooter className="flex-col gap-3 pt-4">
-          <Button className="w-full" label="Entrar" loading={isSubmitting} onPress={handleLogin} />
+        <CardFooter className="flex-col gap-3 pt-2">
+          <Button className="w-full" loading={isSubmitting} onPress={handleLogin}>
+            <Text>Entrar</Text>
+          </Button>
 
           <Button
             variant="ghost"
             className="w-full"
-            label="Não tem uma conta? Cadastre-se"
             onPress={() => router.push("/(auth)/register")}
-          />
+          >
+            <Text>Não tem uma conta? Cadastre-se</Text>
+          </Button>
         </CardFooter>
       </Card>
     </AuthScreenContainer>

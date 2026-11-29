@@ -1,178 +1,478 @@
 /* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/no-explicit-any */
 
-// Mock @expo/ui universal components
-jest.mock("@expo/ui", () => {
-  const ReactMod = require("react");
-  const { View, Text, TextInput, Switch, Pressable } = require("react-native");
-
-  const Host = ({ children, ...props }: any) =>
-    ReactMod.createElement(View, { testID: "expo-ui-host", ...props }, children);
-
-  const RNHostView = ({ children, ...props }: any) =>
-    ReactMod.createElement(View, { testID: "expo-ui-rn-host-view", ...props }, children);
-
-  const Button = ({ label, children, onPress, disabled, ...props }: any) =>
-    ReactMod.createElement(
-      Pressable,
-      {
-        onPress: disabled ? undefined : onPress,
-        disabled,
-        accessibilityRole: "button",
-        ...props,
-      },
-      label ? ReactMod.createElement(Text, null, label) : children,
-    );
-
-  const BottomSheet = ({ isPresented, children, ...props }: any) =>
-    isPresented
-      ? ReactMod.createElement(View, { testID: "expo-ui-bottom-sheet", ...props }, children)
-      : null;
-
-  const Column = ({ children, ...props }: any) =>
-    ReactMod.createElement(View, { style: { flexDirection: "column" }, ...props }, children);
-
-  const Row = ({ children, ...props }: any) =>
-    ReactMod.createElement(View, { style: { flexDirection: "row" }, ...props }, children);
-
-  const List = ({ children, ...props }: any) =>
-    ReactMod.createElement(View, { testID: "expo-ui-list", ...props }, children);
-
-  const ListItem = ({ children, ...props }: any) =>
-    ReactMod.createElement(View, { testID: "expo-ui-list-item", ...props }, children);
-
-  const FieldGroup = ({ children, ...props }: any) =>
-    ReactMod.createElement(View, { testID: "expo-ui-field-group", ...props }, children);
-
-  const Collapsible = ({ children, ...props }: any) =>
-    ReactMod.createElement(View, { testID: "expo-ui-collapsible", ...props }, children);
-
-  const Spacer = (props: any) =>
-    ReactMod.createElement(View, { testID: "expo-ui-spacer", ...props });
-
-  const Slider = (props: any) =>
-    ReactMod.createElement(View, { testID: "expo-ui-slider", ...props });
-
-  const Picker = ({ children, ...props }: any) =>
-    ReactMod.createElement(View, { testID: "expo-ui-picker", ...props }, children);
-
-  const Icon = (props: any) => ReactMod.createElement(View, { testID: "expo-ui-icon", ...props });
-
-  return {
-    Host,
-    RNHostView,
-    Button,
-    TextInput,
-    Switch,
-    BottomSheet,
-    Column,
-    Row,
-    Text,
-    List,
-    ListItem,
-    FieldGroup,
-    Collapsible,
-    Spacer,
-    Slider,
-    Picker,
-    Icon,
-  };
-});
-
-// Mock @expo/ui/community/datetime-picker
-jest.mock("@expo/ui/community/datetime-picker", () => {
+// Mock @rn-primitives/portal
+jest.mock("@rn-primitives/portal", () => {
   const ReactMod = require("react");
   const { View } = require("react-native");
 
-  const DateTimePicker = (props: any) =>
-    ReactMod.createElement(View, {
-      testID: "expo-ui-datetime-picker",
-      ...props,
-    });
+  const Portal = ({ children, name }: any) =>
+    ReactMod.createElement(View, { testID: name ? `portal-${name}` : "rnp-portal" }, children);
+
+  const PortalHost = () => ReactMod.createElement(View, { testID: "rnp-portal-host" });
+
+  return {
+    Portal,
+    PortalHost,
+  };
+});
+
+// Mock @rn-primitives/slot
+jest.mock("@rn-primitives/slot", () => {
+  const ReactMod = require("react");
+  const { View, Text, Pressable } = require("react-native");
+
+  const createSlot =
+    (Fallback: any) =>
+    ({ children, ...props }: any) => {
+      if (ReactMod.isValidElement(children)) {
+        return ReactMod.cloneElement(children, { ...props, ...children.props });
+      }
+      return ReactMod.createElement(Fallback, props, children);
+    };
+
+  return {
+    View: createSlot(View),
+    Text: createSlot(Text),
+    Pressable: createSlot(Pressable),
+  };
+});
+
+// Mock @rn-primitives/label
+jest.mock("@rn-primitives/label", () => {
+  const ReactMod = require("react");
+  const { Pressable, Text } = require("react-native");
+
+  const Root = ({ children, ...props }: any) => ReactMod.createElement(Pressable, props, children);
+
+  const LabelText = ({ children, ...props }: any) => ReactMod.createElement(Text, props, children);
+
+  return {
+    Root,
+    Text: LabelText,
+  };
+});
+
+// Mock @rn-primitives/switch
+jest.mock("@rn-primitives/switch", () => {
+  const ReactMod = require("react");
+  const { Pressable, View } = require("react-native");
+
+  const Root = ({ checked, onCheckedChange, disabled, children, ...props }: any) =>
+    ReactMod.createElement(
+      Pressable,
+      {
+        accessibilityRole: "switch",
+        accessibilityState: { checked: Boolean(checked), disabled: Boolean(disabled) },
+        disabled,
+        onPress: () => {
+          if (!disabled) {
+            onCheckedChange?.(!checked);
+          }
+        },
+        ...props,
+      },
+      children,
+    );
+
+  const Thumb = ({ ...props }: any) => ReactMod.createElement(View, props);
+
+  return {
+    Root,
+    Thumb,
+  };
+});
+
+// Mock @rn-primitives/alert-dialog
+jest.mock("@rn-primitives/alert-dialog", () => {
+  const ReactMod = require("react");
+  const { View, Text, Pressable } = require("react-native");
+
+  const AlertDialogContext = ReactMod.createContext({
+    open: false,
+    onOpenChange: (_open: boolean) => {},
+  });
+
+  const Root = ({ open = false, onOpenChange = () => {}, children, ...props }: any) =>
+    ReactMod.createElement(
+      AlertDialogContext.Provider,
+      { value: { open, onOpenChange } },
+      ReactMod.createElement(View, props, children),
+    );
+
+  const Trigger = ({ children, ...props }: any) =>
+    ReactMod.createElement(Pressable, { accessibilityRole: "button", ...props }, children);
+
+  const Portal = ({ children }: any) => {
+    const { open } = ReactMod.useContext(AlertDialogContext);
+    return open ? ReactMod.createElement(View, { testID: "alert-dialog-portal" }, children) : null;
+  };
+
+  const Overlay = ({ children, ...props }: any) => ReactMod.createElement(View, props, children);
+
+  const Content = ({ children, ...props }: any) =>
+    ReactMod.createElement(View, { accessibilityRole: "alert", ...props }, children);
+
+  const Title = ({ children, ...props }: any) => ReactMod.createElement(Text, props, children);
+  const Description = ({ children, ...props }: any) =>
+    ReactMod.createElement(Text, props, children);
+
+  const Action = ({ onPress, disabled, children, ...props }: any) => {
+    const { onOpenChange } = ReactMod.useContext(AlertDialogContext);
+    return ReactMod.createElement(
+      Pressable,
+      {
+        accessibilityRole: "button",
+        disabled,
+        onPress: (ev: any) => {
+          if (disabled) return;
+          onOpenChange(false);
+          onPress?.(ev);
+        },
+        ...props,
+      },
+      children,
+    );
+  };
+
+  const Cancel = ({ onPress, disabled, children, ...props }: any) => {
+    const { onOpenChange } = ReactMod.useContext(AlertDialogContext);
+    return ReactMod.createElement(
+      Pressable,
+      {
+        accessibilityRole: "button",
+        disabled,
+        onPress: (ev: any) => {
+          if (disabled) return;
+          onOpenChange(false);
+          onPress?.(ev);
+        },
+        ...props,
+      },
+      children,
+    );
+  };
+
+  return {
+    Root,
+    Trigger,
+    Portal,
+    Overlay,
+    Content,
+    Title,
+    Description,
+    Action,
+    Cancel,
+  };
+});
+
+// Mock @rn-primitives/dialog
+jest.mock("@rn-primitives/dialog", () => {
+  const ReactMod = require("react");
+  const { View, Text, Pressable } = require("react-native");
+
+  const DialogContext = ReactMod.createContext({
+    open: false,
+    onOpenChange: (_open: boolean) => {},
+  });
+
+  const Root = ({ open = false, onOpenChange = () => {}, children, ...props }: any) =>
+    ReactMod.createElement(
+      DialogContext.Provider,
+      { value: { open, onOpenChange } },
+      ReactMod.createElement(View, props, children),
+    );
+
+  const Trigger = ({ children, ...props }: any) =>
+    ReactMod.createElement(Pressable, { accessibilityRole: "button", ...props }, children);
+
+  const Portal = ({ children }: any) => {
+    const { open } = ReactMod.useContext(DialogContext);
+    return open ? ReactMod.createElement(View, { testID: "dialog-portal" }, children) : null;
+  };
+
+  const Overlay = ({ children, ...props }: any) =>
+    ReactMod.createElement(Pressable, props, children);
+
+  const Content = ({ children, ...props }: any) => ReactMod.createElement(View, props, children);
+  const Title = ({ children, ...props }: any) => ReactMod.createElement(Text, props, children);
+  const Description = ({ children, ...props }: any) =>
+    ReactMod.createElement(Text, props, children);
+  const Close = ({ children, onPress, ...props }: any) => {
+    const { onOpenChange } = ReactMod.useContext(DialogContext);
+    return ReactMod.createElement(
+      Pressable,
+      {
+        accessibilityRole: "button",
+        onPress: (ev: any) => {
+          onOpenChange(false);
+          onPress?.(ev);
+        },
+        ...props,
+      },
+      children,
+    );
+  };
+
+  return {
+    Root,
+    Trigger,
+    Portal,
+    Overlay,
+    Content,
+    Title,
+    Description,
+    Close,
+  };
+});
+
+// Mock @rn-primitives/popover
+jest.mock("@rn-primitives/popover", () => {
+  const ReactMod = require("react");
+  const { View, Pressable } = require("react-native");
+
+  const PopoverContext = ReactMod.createContext({
+    open: false,
+    onOpenChange: (_open: boolean) => {},
+  });
+
+  const Root = ({ onOpenChange, children, ...props }: any) => {
+    const [open, setOpen] = ReactMod.useState(false);
+    const handleOpenChange = (next: boolean) => {
+      setOpen(next);
+      onOpenChange?.(next);
+    };
+    return ReactMod.createElement(
+      PopoverContext.Provider,
+      { value: { open, onOpenChange: handleOpenChange } },
+      ReactMod.createElement(View, props, children),
+    );
+  };
+
+  const Trigger = ReactMod.forwardRef(({ asChild, onPress, children, ...props }: any, ref: any) => {
+    const { open, onOpenChange } = ReactMod.useContext(PopoverContext);
+    ReactMod.useImperativeHandle(ref, () => ({
+      open: () => onOpenChange(true),
+      close: () => onOpenChange(false),
+    }));
+    const handlePress = (ev: any) => {
+      onOpenChange(!open);
+      onPress?.(ev);
+    };
+    if (asChild && ReactMod.isValidElement(children)) {
+      return ReactMod.cloneElement(children, {
+        ...props,
+        ...children.props,
+        onPress: (ev: any) => {
+          handlePress(ev);
+          children.props.onPress?.(ev);
+        },
+      });
+    }
+    return ReactMod.createElement(
+      Pressable,
+      { accessibilityRole: "button", onPress: handlePress, ...props },
+      children,
+    );
+  });
+
+  const Portal = ({ children }: any) => ReactMod.createElement(View, null, children);
+  const Overlay = ({ children, ...props }: any) => ReactMod.createElement(View, props, children);
+  const Content = ({ children, ...props }: any) => ReactMod.createElement(View, props, children);
+  const Close = ({ asChild, onPress, children, ...props }: any) => {
+    const { onOpenChange } = ReactMod.useContext(PopoverContext);
+    const handlePress = (ev: any) => {
+      onOpenChange(false);
+      onPress?.(ev);
+    };
+    if (asChild && ReactMod.isValidElement(children)) {
+      return ReactMod.cloneElement(children, {
+        ...props,
+        ...children.props,
+        onPress: (ev: any) => {
+          handlePress(ev);
+          children.props.onPress?.(ev);
+        },
+      });
+    }
+    return ReactMod.createElement(
+      Pressable,
+      { accessibilityRole: "button", onPress: handlePress, ...props },
+      children,
+    );
+  };
+
+  return {
+    Root,
+    Trigger,
+    Portal,
+    Overlay,
+    Content,
+    Close,
+  };
+});
+
+// Mock @rn-primitives/avatar
+jest.mock("@rn-primitives/avatar", () => {
+  const ReactMod = require("react");
+  const { View, Image } = require("react-native");
+
+  return {
+    Root: ({ children, ...props }: any) => ReactMod.createElement(View, props, children),
+    Image: (props: any) => ReactMod.createElement(Image, props),
+    Fallback: ({ children, ...props }: any) => ReactMod.createElement(View, props, children),
+  };
+});
+
+// Mock @rn-primitives/separator
+jest.mock("@rn-primitives/separator", () => {
+  const ReactMod = require("react");
+  const { View } = require("react-native");
+
+  return {
+    Root: (props: any) => ReactMod.createElement(View, props),
+  };
+});
+
+// Mock @rn-primitives/toggle-group
+jest.mock("@rn-primitives/toggle-group", () => {
+  const ReactMod = require("react");
+  const { View, Pressable } = require("react-native");
+
+  const ToggleGroupContext = ReactMod.createContext({
+    type: "single",
+    value: undefined as string | string[] | undefined,
+    onValueChange: (_val: any) => {},
+    disabled: false,
+  });
+
+  const utils = {
+    getIsSelected(value: string | string[] | undefined, itemValue: string): boolean {
+      if (Array.isArray(value)) return value.includes(itemValue);
+      return value === itemValue;
+    },
+    getNewSingleValue(originalValue: string | string[] | undefined, itemValue: string) {
+      return originalValue === itemValue ? undefined : itemValue;
+    },
+    getNewMultipleValue(originalValue: string | string[] | undefined, itemValue: string) {
+      const current = Array.isArray(originalValue) ? originalValue : [];
+      return current.includes(itemValue)
+        ? current.filter((v) => v !== itemValue)
+        : [...current, itemValue];
+    },
+  };
+
+  const Root = ({ type, value, onValueChange, disabled, children, ...props }: any) =>
+    ReactMod.createElement(
+      ToggleGroupContext.Provider,
+      { value: { type, value, onValueChange, disabled } },
+      ReactMod.createElement(View, props, children),
+    );
+
+  const Item = ({ value: itemValue, onPress, disabled: itemDisabled, children, ...props }: any) => {
+    const ctx = ReactMod.useContext(ToggleGroupContext);
+    const isSelected = utils.getIsSelected(ctx.value, itemValue);
+    const isDisabled = Boolean(ctx.disabled || itemDisabled);
+
+    return ReactMod.createElement(
+      Pressable,
+      {
+        accessibilityRole: "button",
+        accessibilityState: { selected: isSelected, disabled: isDisabled },
+        disabled: isDisabled,
+        onPress: (ev: any) => {
+          if (isDisabled) return;
+          const next =
+            ctx.type === "multiple"
+              ? utils.getNewMultipleValue(ctx.value, itemValue)
+              : utils.getNewSingleValue(ctx.value, itemValue);
+          ctx.onValueChange?.(next);
+          onPress?.(ev);
+        },
+        ...props,
+      },
+      children,
+    );
+  };
+
+  return {
+    Root,
+    Item,
+    useRootContext: () => ReactMod.useContext(ToggleGroupContext),
+    useItemContext: () => ({}),
+    utils,
+  };
+});
+
+// Mock react-native-reanimated
+jest.mock("react-native-reanimated", () => {
+  const ReactMod = require("react");
+  const { View, Text, ScrollView } = require("react-native");
 
   return {
     __esModule: true,
-    default: DateTimePicker,
-    DateTimePicker,
+    default: {
+      View: ({ children, ...props }: any) => ReactMod.createElement(View, props, children),
+      Text: ({ children, ...props }: any) => ReactMod.createElement(Text, props, children),
+      ScrollView: ({ children, ...props }: any) =>
+        ReactMod.createElement(ScrollView, props, children),
+      createAnimatedComponent: (Comp: any) => Comp,
+    },
+    useSharedValue: (init: any) => ({ value: init }),
+    useReducedMotion: jest.fn(() => false),
+    useAnimatedStyle: (fn: () => any) => fn(),
+    Easing: {
+      out: (fn: any) => fn,
+      inOut: (fn: any) => fn,
+      cubic: (t: number) => t,
+    },
+    withTiming: (val: any, _cfg?: any, cb?: (finished: boolean) => void) => {
+      cb?.(true);
+      return val;
+    },
+    withSpring: (val: any) => val,
+    withRepeat: (val: any) => val,
+    withSequence: (...vals: any[]) => vals[0],
+    runOnJS: (fn: any) => fn,
+    configureReanimatedLogger: jest.fn(),
+    ReanimatedLogLevel: { warn: 1, error: 2 },
   };
 });
 
-// Mock platform-specific subpaths
-jest.mock("@expo/ui/swift-ui", () => {
+// Mock react-native-gesture-handler
+jest.mock("react-native-gesture-handler", () => {
   const ReactMod = require("react");
-  const { View, Text, Pressable } = require("react-native");
+  const { View } = require("react-native");
 
-  const Alert = ({ title, children, isPresented, ...props }: any) =>
-    isPresented
-      ? ReactMod.createElement(
-          View,
-          { testID: "expo-ui-swiftui-alert", accessibilityLabel: title, ...props },
-          children,
-        )
-      : null;
-
-  Alert.Trigger = ({ children }: any) =>
-    ReactMod.createElement(View, { testID: "alert-trigger" }, children);
-  Alert.Actions = ({ children }: any) =>
-    ReactMod.createElement(View, { testID: "alert-actions" }, children);
-  Alert.Message = ({ children }: any) =>
-    ReactMod.createElement(View, { testID: "alert-message" }, children);
-
-  const Button = ({ label, onPress, children, ...props }: any) =>
-    ReactMod.createElement(
-      Pressable,
-      { onPress, accessibilityRole: "button", ...props },
-      label ? ReactMod.createElement(Text, null, label) : children,
-    );
-
-  const Spacer = (props: any) => ReactMod.createElement(View, { testID: "spacer", ...props });
+  const makePan = () => {
+    const pan: any = {
+      onUpdate: () => pan,
+      onEnd: () => pan,
+      onStart: () => pan,
+      runOnJS: () => pan,
+    };
+    return pan;
+  };
 
   return {
-    Alert,
-    Button,
-    Text,
-    Spacer,
+    GestureHandlerRootView: ({ children, ...props }: any) =>
+      ReactMod.createElement(View, props, children),
+    GestureDetector: ({ children }: any) => ReactMod.createElement(View, null, children),
+    Gesture: {
+      Pan: makePan,
+    },
   };
 });
 
-jest.mock("@expo/ui/jetpack-compose", () => {
-  const ReactMod = require("react");
-  const { View, Text, Pressable } = require("react-native");
+// Mock expo-font and expo-splash-screen
+jest.mock("expo-font", () => ({
+  useFonts: jest.fn(() => [true, null]),
+  isLoaded: jest.fn(() => true),
+}));
 
-  const AlertDialog = ({ children, _onDismissRequest, ...props }: any) =>
-    ReactMod.createElement(View, { testID: "expo-ui-compose-alert-dialog", ...props }, children);
-
-  AlertDialog.Title = ({ children }: any) =>
-    ReactMod.createElement(View, { testID: "alert-dialog-title" }, children);
-  AlertDialog.Text = ({ children }: any) =>
-    ReactMod.createElement(View, { testID: "alert-dialog-text" }, children);
-  AlertDialog.ConfirmButton = ({ children }: any) =>
-    ReactMod.createElement(View, { testID: "alert-dialog-confirm" }, children);
-  AlertDialog.DismissButton = ({ children }: any) =>
-    ReactMod.createElement(View, { testID: "alert-dialog-dismiss" }, children);
-  AlertDialog.Icon = ({ children }: any) =>
-    ReactMod.createElement(View, { testID: "alert-dialog-icon" }, children);
-
-  const Button = ({ onClick, children, ...props }: any) =>
-    ReactMod.createElement(
-      Pressable,
-      { onPress: onClick, accessibilityRole: "button", ...props },
-      children,
-    );
-
-  const TextButton = ({ onClick, children, ...props }: any) =>
-    ReactMod.createElement(
-      Pressable,
-      { onPress: onClick, accessibilityRole: "button", ...props },
-      children,
-    );
-
-  return {
-    AlertDialog,
-    Button,
-    TextButton,
-    Text,
-  };
-});
+jest.mock("expo-splash-screen", () => ({
+  preventAutoHideAsync: jest.fn().mockResolvedValue(true),
+  hideAsync: jest.fn().mockResolvedValue(true),
+}));
 
 // Mock sonner-native
 jest.mock("sonner-native", () => {

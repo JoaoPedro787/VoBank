@@ -20,6 +20,14 @@ jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 40, bottom: 20, left: 0, right: 0 }),
 }));
 
+jest.mock("@/shared/hooks/useTheme", () => ({
+  useTheme: () => ({
+    colorScheme: "light",
+    isDark: false,
+    toggleColorScheme: jest.fn(),
+  }),
+}));
+
 jest.mock("../hooks/use-people", () => ({
   usePeople: jest.fn(),
 }));

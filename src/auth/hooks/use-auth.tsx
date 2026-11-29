@@ -22,6 +22,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = React.useState(true);
 
   React.useEffect(() => {
+    // TODO: Implementar refresh token (avaliar se cookies funcionam bem em mobile ou usar armazenamento seguro)
     async function loadStoredAuth() {
       try {
         const storedToken = await tokenService.getToken();

@@ -1,11 +1,17 @@
 import * as React from "react";
-import { View, Text, Pressable, ScrollView } from "react-native";
-import { Calendar } from "lucide-react-native";
-import { Input } from "@/shared/components/Input";
-import { Button } from "@/shared/components/Button";
+import { Pressable, ScrollView, View } from "react-native";
+import { CalendarBlank, Check, WarningCircle } from "phosphor-react-native";
+import { FormField } from "@/shared/components/FormField";
 import { ModalSheet } from "@/shared/components/ModalSheet";
+import { Alert, AlertDescription } from "@/shared/components/ui/alert";
+import { Button } from "@/shared/components/ui/button";
+import { Icon } from "@/shared/components/ui/icon";
+import { Label } from "@/shared/components/ui/label";
+import { Text } from "@/shared/components/ui/text";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { PRESET_COLORS } from "@/shared/constants/colors";
-import { CreditCard, CreateCreditCardData } from "../types/credit-cards.types";
+import { cn } from "@/shared/lib/utils";
+import { CreateCreditCardData, CreditCard } from "../types/credit-cards.types";
 
 export interface CreditCardFormProps {
   cardToEdit?: CreditCard | null;
@@ -89,58 +95,58 @@ export function CreditCardForm({ cardToEdit, onSave, onCancel }: CreditCardFormP
   return (
     <>
       <ModalSheet.Body>
-        {/* Preview do Cartão com visual iOS Wallet */}
+        {/* Preview do Cartão */}
         <View
-          className="w-full h-44 rounded-3xl p-5 justify-between shadow-lg border border-white/20 relative overflow-hidden"
+          className="relative h-44 w-full justify-between overflow-hidden rounded-3xl border border-white/25 p-5"
           style={{ backgroundColor: color }}
         >
-          {/* Efeito de brilho de luz superior */}
-          <View className="absolute top-0 left-0 right-0 h-20 bg-white/10 rounded-t-3xl" />
+          <View className="absolute left-0 right-0 top-0 h-20 rounded-t-3xl bg-white/10" />
 
-          <View className="flex-row justify-between items-start z-10">
+          <View className="z-10 flex-row items-start justify-between">
             <View>
-              <Text className="text-white font-bold text-lg tracking-wide">
+              <Text className="font-heading text-lg tracking-wide text-white">
                 {name.trim() || "Nome do Cartão"}
               </Text>
-              {/* Chip metálico minimalista */}
-              <View className="w-9 h-6 rounded-md bg-white/20 border border-white/30 mt-2 justify-center px-1">
-                <View className="h-[1px] w-full bg-white/30 my-0.5" />
-                <View className="h-[1px] w-full bg-white/30 my-0.5" />
+              <View className="mt-2 h-6 w-9 justify-center rounded-md border border-white/30 bg-white/20 px-1">
+                <View className="my-0.5 h-[1px] w-full bg-white/30" />
+                <View className="my-0.5 h-[1px] w-full bg-white/30" />
               </View>
             </View>
-            <View className="bg-black/25 px-2.5 py-1 rounded-full border border-white/15">
-              <Text className="text-white font-bold text-xs uppercase tracking-wider">{flag}</Text>
+            <View className="rounded-full border border-white/20 bg-black/25 px-2.5 py-1">
+              <Text className="font-sans-bold text-xs uppercase tracking-wider text-white">
+                {flag}
+              </Text>
             </View>
           </View>
 
-          <View className="flex-row justify-between items-end border-t border-white/15 pt-2 z-10">
+          <View className="z-10 flex-row items-end justify-between border-t border-white/20 pt-2">
             <View className="flex-row items-center gap-1.5">
-              <Calendar size={14} color="#ffffff" />
+              <Icon as={CalendarBlank} size={14} className="text-white" />
               <View>
-                <Text className="text-white/70 text-[10px] font-medium">
+                <Text className="font-sans-medium text-[10px] text-white/75">
                   Fechamento / Vencimento
                 </Text>
-                <Text className="text-white font-bold text-xs">
+                <Text className="font-sans-bold text-xs text-white">
                   Dia {closingDay || "--"} / Dia {dueDay || "--"}
                 </Text>
               </View>
             </View>
             {limit ? (
               <View className="items-end">
-                <Text className="text-white/70 text-[10px] font-medium">Limite</Text>
-                <Text className="text-white font-bold text-xs tabular-nums">R$ {limit}</Text>
+                <Text className="font-sans-medium text-[10px] text-white/75">Limite</Text>
+                <Text className="font-heading text-xs text-white tabular-nums">R$ {limit}</Text>
               </View>
             ) : null}
           </View>
         </View>
 
         {error ? (
-          <View className="rounded-xl bg-[#FF3B30]/10 border border-[#FF3B30]/20 p-3">
-            <Text className="text-xs text-[#FF3B30] font-medium">{error}</Text>
-          </View>
+          <Alert variant="destructive" icon={WarningCircle}>
+            <AlertDescription className="font-sans-medium">{error}</AlertDescription>
+          </Alert>
         ) : null}
 
-        <Input
+        <FormField
           label="Nome do Cartão"
           placeholder="Ex: Nubank, Itaú Click, Inter..."
           value={name}
@@ -148,51 +154,45 @@ export function CreditCardForm({ cardToEdit, onSave, onCancel }: CreditCardFormP
         />
 
         <View className="gap-2">
-          <Text className="text-sm font-semibold text-foreground">Bandeira / Instituição</Text>
+          <Label>Bandeira / Instituição</Label>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View className="flex-row gap-2 py-0.5">
-              {FLAGS.map((f) => {
-                const isSelected = flag === f;
-                return (
-                  <Pressable
-                    key={f}
-                    onPress={() => setFlag(f)}
-                    className={`rounded-xl px-3.5 py-2 border active:scale-95 ${
-                      isSelected
-                        ? "bg-primary border-primary shadow-sm"
-                        : "bg-muted/70 border-border/80"
-                    }`}
-                  >
-                    <Text
-                      className={`text-xs font-semibold ${
-                        isSelected ? "text-primary-foreground font-bold" : "text-foreground"
-                      }`}
-                    >
-                      {f}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <ToggleGroup
+              type="single"
+              value={flag}
+              onValueChange={(val) => {
+                if (val) setFlag(val);
+              }}
+              className="py-0.5"
+            >
+              {FLAGS.map((f) => (
+                <ToggleGroupItem key={f} value={f} size="sm" className="px-3.5">
+                  <Text>{f}</Text>
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
           </ScrollView>
         </View>
 
         <View className="gap-2">
-          <Text className="text-sm font-semibold text-foreground">Cor do Cartão</Text>
+          <Label>Cor do Cartão</Label>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} className="py-1">
-            <View className="flex-row gap-3">
+            <View className="flex-row gap-3 px-1">
               {PRESET_COLORS.map((preset) => {
                 const isSelected = color.toUpperCase() === preset.toUpperCase();
                 return (
                   <Pressable
                     key={preset}
                     onPress={() => setColor(preset)}
-                    className={`h-9 w-9 rounded-full items-center justify-center border-2 active:scale-95 ${
-                      isSelected ? "border-primary scale-110 shadow-sm" : "border-transparent"
-                    }`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Selecionar cor ${preset}`}
+                    accessibilityState={{ selected: isSelected }}
+                    className={cn(
+                      "h-9 w-9 items-center justify-center rounded-full border-2 active:scale-95",
+                      isSelected ? "scale-110 border-primary" : "border-transparent",
+                    )}
                     style={{ backgroundColor: preset }}
                   >
-                    {isSelected && <View className="h-2.5 w-2.5 rounded-full bg-white shadow-sm" />}
+                    {isSelected ? <Icon as={Check} size={16} className="text-white" /> : null}
                   </Pressable>
                 );
               })}
@@ -202,7 +202,7 @@ export function CreditCardForm({ cardToEdit, onSave, onCancel }: CreditCardFormP
 
         <View className="flex-row gap-3">
           <View className="flex-1">
-            <Input
+            <FormField
               label="Dia Fechamento"
               placeholder="1 a 31"
               keyboardType="numeric"
@@ -212,7 +212,7 @@ export function CreditCardForm({ cardToEdit, onSave, onCancel }: CreditCardFormP
             />
           </View>
           <View className="flex-1">
-            <Input
+            <FormField
               label="Dia Vencimento"
               placeholder="1 a 31"
               keyboardType="numeric"
@@ -223,7 +223,7 @@ export function CreditCardForm({ cardToEdit, onSave, onCancel }: CreditCardFormP
           </View>
         </View>
 
-        <Input
+        <FormField
           label="Limite Total (R$) - Opcional"
           placeholder="Ex: 5000,00"
           keyboardType="numeric"
@@ -234,14 +234,13 @@ export function CreditCardForm({ cardToEdit, onSave, onCancel }: CreditCardFormP
 
       <ModalSheet.Footer>
         {onCancel ? (
-          <Button variant="secondary" label="Cancelar" onPress={onCancel} disabled={isSubmitting} />
+          <Button variant="secondary" onPress={onCancel} disabled={isSubmitting}>
+            <Text>Cancelar</Text>
+          </Button>
         ) : null}
-        <Button
-          variant="default"
-          label={cardToEdit ? "Salvar Alterações" : "Criar Cartão"}
-          loading={isSubmitting}
-          onPress={handleSubmit}
-        />
+        <Button variant="default" loading={isSubmitting} onPress={handleSubmit}>
+          <Text>{cardToEdit ? "Salvar Alterações" : "Criar Cartão"}</Text>
+        </Button>
       </ModalSheet.Footer>
     </>
   );

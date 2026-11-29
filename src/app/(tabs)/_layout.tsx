@@ -2,12 +2,15 @@ import { Tabs } from "expo-router";
 import { Pressable } from "react-native";
 import { useColorScheme } from "nativewind";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LayoutDashboard, ReceiptText, CreditCard, Users } from "lucide-react-native";
+import { CreditCard, Receipt, SquaresFour, Users } from "phosphor-react-native";
+import { THEME } from "@/shared/constants/colors";
+import { useNavigationTransitions } from "@/shared/hooks/useNavigationTransitions";
 import { hapticFeedback } from "@/shared/utils/haptics";
 
 export default function TabsLayout() {
   const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === "dark";
+  const { tabsScreenOptions } = useNavigationTransitions();
+  const theme = THEME[colorScheme === "dark" ? "dark" : "light"];
   const insets = useSafeAreaInsets();
 
   return (
@@ -18,6 +21,7 @@ export default function TabsLayout() {
         },
       }}
       screenOptions={{
+        ...tabsScreenOptions,
         headerShown: false,
         tabBarButton: ({ ref: _ref, ...props }) => (
           <Pressable {...props} android_ripple={undefined} style={props.style}>
@@ -25,14 +29,19 @@ export default function TabsLayout() {
           </Pressable>
         ),
         tabBarStyle: {
-          backgroundColor: isDark ? "#09090b" : "#ffffff",
-          borderTopColor: isDark ? "#27272a" : "#e4e4e7",
+          backgroundColor: theme.card,
+          borderTopColor: theme.border,
+          borderTopWidth: 1,
           height: 54 + insets.bottom,
           paddingBottom: Math.max(insets.bottom, 6),
           paddingTop: 6,
         },
-        tabBarActiveTintColor: "#3b82f6",
-        tabBarInactiveTintColor: isDark ? "#a1a1aa" : "#71717a",
+        tabBarLabelStyle: {
+          fontFamily: "Switzer-Medium",
+          fontSize: 11,
+        },
+        tabBarActiveTintColor: theme.primary,
+        tabBarInactiveTintColor: theme.mutedForeground,
       }}
     >
       <Tabs.Screen
@@ -40,7 +49,11 @@ export default function TabsLayout() {
         options={{
           title: "Início",
           tabBarIcon: ({ color, size, focused }) => (
-            <LayoutDashboard size={size ?? 22} color={color} strokeWidth={focused ? 2.4 : 1.9} />
+            <SquaresFour
+              size={size ?? 22}
+              color={typeof color === "string" ? color : undefined}
+              weight={focused ? "fill" : "regular"}
+            />
           ),
         }}
       />
@@ -49,7 +62,11 @@ export default function TabsLayout() {
         options={{
           title: "Compras",
           tabBarIcon: ({ color, size, focused }) => (
-            <ReceiptText size={size ?? 22} color={color} strokeWidth={focused ? 2.4 : 1.9} />
+            <Receipt
+              size={size ?? 22}
+              color={typeof color === "string" ? color : undefined}
+              weight={focused ? "fill" : "regular"}
+            />
           ),
         }}
       />
@@ -58,7 +75,11 @@ export default function TabsLayout() {
         options={{
           title: "Cartões",
           tabBarIcon: ({ color, size, focused }) => (
-            <CreditCard size={size ?? 22} color={color} strokeWidth={focused ? 2.4 : 1.9} />
+            <CreditCard
+              size={size ?? 22}
+              color={typeof color === "string" ? color : undefined}
+              weight={focused ? "fill" : "regular"}
+            />
           ),
         }}
       />
@@ -67,7 +88,11 @@ export default function TabsLayout() {
         options={{
           title: "Pessoas",
           tabBarIcon: ({ color, size, focused }) => (
-            <Users size={size ?? 22} color={color} strokeWidth={focused ? 2.4 : 1.9} />
+            <Users
+              size={size ?? 22}
+              color={typeof color === "string" ? color : undefined}
+              weight={focused ? "fill" : "regular"}
+            />
           ),
         }}
       />

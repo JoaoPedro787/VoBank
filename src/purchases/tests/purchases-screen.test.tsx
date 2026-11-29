@@ -1,8 +1,8 @@
 import * as React from "react";
+import { router } from "expo-router";
 import PurchasesScreen from "@/app/(tabs)/purchases";
 import { usePurchases } from "../hooks/use-purchases";
 import { PurchaseClient } from "../types/purchases.types";
-import { PurchaseQuickPaySheetProps } from "../components/PurchaseQuickPaySheet";
 
 jest.mock("expo-router", () => ({
   router: {
@@ -115,18 +115,19 @@ describe("PurchasesScreen Refactor (TDD & Unit)", () => {
   ];
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const findByTestID = (node: any, targetId: string): any => {
-    if (!node || typeof node !== "object") return null;
+  const findAllToggleGroups = (node: any, acc: any[] = []): any[] => {
+    if (!node || typeof node !== "object") return acc;
     if (Array.isArray(node)) {
       for (const child of node) {
-        const found = findByTestID(child, targetId);
-        if (found) return found;
+        findAllToggleGroups(child, acc);
       }
-      return null;
+      return acc;
     }
-    if (node.props?.testID === targetId) return node;
-    if (node.props?.children) return findByTestID(node.props.children, targetId);
-    return null;
+    if (node.props?.type === "single" && typeof node.props?.onValueChange === "function") {
+      acc.push(node);
+    }
+    if (node.props?.children) findAllToggleGroups(node.props.children, acc);
+    return acc;
   };
 
   beforeEach(() => {
@@ -147,27 +148,24 @@ describe("PurchasesScreen Refactor (TDD & Unit)", () => {
     searchQuery?: string;
     statusFilter?: "all" | "open" | "paid";
     groupBy?: "status" | "date" | "card" | "person";
-    selectedPurchaseId?: string | null;
   }) => {
     const setSearchQuery = jest.fn();
     const setStatusFilter = jest.fn();
     const setGroupBy = jest.fn();
-    const setSelectedPurchaseId = jest.fn();
 
     let idx = 0;
     (jest.spyOn(React, "useState") as jest.Mock).mockImplementation(() => {
       idx += 1;
       if (idx === 1) return [overrides?.searchQuery ?? "", setSearchQuery];
       if (idx === 2) return [overrides?.statusFilter ?? "all", setStatusFilter];
-      if (idx === 3) return [overrides?.groupBy ?? "status", setGroupBy];
-      return [overrides?.selectedPurchaseId ?? null, setSelectedPurchaseId];
+      return [overrides?.groupBy ?? "status", setGroupBy];
     });
 
-    return { setSearchQuery, setStatusFilter, setGroupBy, setSelectedPurchaseId };
+    return { setSearchQuery, setStatusFilter, setGroupBy };
   };
 
-  it("should render all purchases grouped by status by default and open QuickPaySheet on card press", () => {
-    const { setSelectedPurchaseId } = mockScreenStates({ groupBy: "status" });
+  it("should render all purchases grouped by status by default and navigate to native formSheet on card press", () => {
+    mockScreenStates({ groupBy: "status" });
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const element: any = PurchasesScreen();
@@ -179,7 +177,10 @@ describe("PurchasesScreen Refactor (TDD & Unit)", () => {
     const purchaseCardEl = firstGroupEl.props.children[1].props.children[0];
     purchaseCardEl.props.onPress(mockPurchases[0]);
 
-    expect(setSelectedPurchaseId).toHaveBeenCalledWith("pur-1");
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/(modals)/purchase-installments",
+      params: { id: "pur-1" },
+    });
   });
 
   it("should allow switching grouping criteria and status filter", () => {
@@ -190,24 +191,31 @@ describe("PurchasesScreen Refactor (TDD & Unit)", () => {
     const flatList = element.props.children[2];
     const headerComponent = flatList.props.ListHeaderComponent;
 
-    const groupByCardBtn = findByTestID(headerComponent, "purchases-group-by-card");
-    const openFilterBtn = findByTestID(headerComponent, "purchases-status-filter-open");
+    const toggleGroups = findAllToggleGroups(headerComponent);
+    expect(toggleGroups.length).toBe(2);
 
-    groupByCardBtn.props.onPress();
-    openFilterBtn.props.onPress();
+    const [statusToggleGroup, groupByToggleGroup] = toggleGroups;
 
-    expect(setGroupBy).toHaveBeenCalledWith("card");
+    statusToggleGroup.props.onValueChange("open");
+    groupByToggleGroup.props.onValueChange("card");
+
     expect(setStatusFilter).toHaveBeenCalledWith("open");
+    expect(setGroupBy).toHaveBeenCalledWith("card");
   });
 
-  it("should pass live selected purchase to PurchaseQuickPaySheet", () => {
-    mockScreenStates({ selectedPurchaseId: "pur-1" });
+  it("should navigate to edit purchase modal when edit action is triggered", () => {
+    mockScreenStates();
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const element: any = PurchasesScreen();
-    const sheetProps = element.props.children[3].props as PurchaseQuickPaySheetProps;
+    const flatList = element.props.children[2];
+    const firstGroupEl = flatList.props.renderItem({ item: flatList.props.data[0] });
+    const purchaseCardEl = firstGroupEl.props.children[1].props.children[0];
+    purchaseCardEl.props.onPressEdit(mockPurchases[0]);
 
-    expect(sheetProps.purchase?.id).toBe("pur-1");
-    expect(sheetProps.onToggleSplitPaid).toBe(mockToggleSplitPaid);
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/(modals)/purchase",
+      params: { id: "pur-1" },
+    });
   });
 });

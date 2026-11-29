@@ -51,7 +51,7 @@ Sharing a credit card with partners, family members, or friends is a common way 
 - **Framework:** [React Native](https://reactnative.dev/) (v0.86) with [Expo](https://expo.dev/) (SDK 57)
 - **Routing:** [Expo Router](https://docs.expo.dev/router/introduction/) (File-based routing with tab groups, modals, and route groups)
 - **Styling:** [NativeWind v4](https://www.nativewind.dev/) (Tailwind CSS) + React Native Reusables / Shadcn UI inspired primitives
-- **Icons & UI:** [Lucide Icons](https://lucide.dev/), `@expo/ui`, `react-native-reanimated`, and `react-native-gesture-handler`
+- **Icons & UI:** [Phosphor Icons](https://phosphoricons.com/), `@expo/ui`, `react-native-reanimated`, and `react-native-gesture-handler`
 - **Device Capabilities:** `expo-secure-store` (secure tokens), `expo-notifications`, `expo-haptics`
 
 ### Backend & API

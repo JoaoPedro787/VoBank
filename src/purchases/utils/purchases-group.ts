@@ -1,3 +1,4 @@
+import { OWNER_COLOR, THEME } from "@/shared/constants/colors";
 import { PurchaseClient } from "../types/purchases.types";
 import { getPurchasePaymentSummary, PurchaseStatusCategory } from "./purchase-status";
 
@@ -163,9 +164,9 @@ const STATUS_GROUP_META: Array<{
   title: string;
   accentColor: string;
 }> = [
-  { category: "overdue", title: "Vencidas", accentColor: "#FF3B30" },
-  { category: "pending", title: "Pendentes", accentColor: "#FF9500" },
-  { category: "paid", title: "Pagas", accentColor: "#34C759" },
+  { category: "overdue", title: "Vencidas", accentColor: THEME.light.destructive },
+  { category: "pending", title: "Pendentes", accentColor: THEME.light.warning },
+  { category: "paid", title: "Pagas", accentColor: THEME.light.success },
 ];
 
 /**
@@ -319,7 +320,7 @@ export function groupPurchases(
         for (const split of inst.splits) {
           foundAnySplit = true;
           if (!split.personId) {
-            addToPersonBucket("person-user", "Você (Titular)", "#3B82F6", true, purchase);
+            addToPersonBucket("person-user", "Você (Titular)", OWNER_COLOR, true, purchase);
           } else if (split.person) {
             addToPersonBucket(
               `person-${split.person.id}`,
@@ -342,7 +343,7 @@ export function groupPurchases(
     }
 
     if (!foundAnySplit) {
-      addToPersonBucket("person-user", "Você (Titular)", "#3B82F6", true, purchase);
+      addToPersonBucket("person-user", "Você (Titular)", OWNER_COLOR, true, purchase);
     }
   }
 

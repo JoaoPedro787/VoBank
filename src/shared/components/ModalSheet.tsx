@@ -1,20 +1,10 @@
 import * as React from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  useColorScheme,
-  useWindowDimensions,
-} from "react-native";
-import { BottomSheet as ExpoUIBottomSheet, RNHostView } from "@expo/ui";
+import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Separator } from "@/shared/components/ui/separator";
+import { Text } from "@/shared/components/ui/text";
 import { cn } from "@/shared/lib/utils";
-import { NAV_THEME } from "@/shared/constants/colors";
 import { ModalGrabHandle } from "./ModalGrabHandle";
-
-const ModalSheetControlledContext = React.createContext(false);
 
 export interface ModalSheetHeaderProps extends React.ComponentPropsWithoutRef<typeof View> {
   title?: string;
@@ -34,24 +24,21 @@ export function ModalSheetHeader({
   ...props
 }: ModalSheetHeaderProps) {
   return (
-    <View className={cn("border-b border-border/60 px-5 pb-3 pt-3", className)} {...props}>
+    <View className={cn("px-5 pb-3 pt-3", className)} {...props}>
       <View>
         {title ? (
-          <Text
-            className="text-xl font-bold tracking-tight text-foreground"
-            numberOfLines={1}
-            accessibilityRole="header"
-          >
+          <Text variant="h3" numberOfLines={1} accessibilityRole="header">
             {title}
           </Text>
         ) : null}
         {subtitle ? (
-          <Text className="mt-0.5 text-xs text-muted-foreground" numberOfLines={2}>
+          <Text variant="muted" className="mt-0.5 text-xs" numberOfLines={2}>
             {subtitle}
           </Text>
         ) : null}
       </View>
       {children}
+      <Separator className="mt-3" />
     </View>
   );
 }
@@ -72,16 +59,10 @@ export function ModalSheetBody({
   automaticallyAdjustKeyboardInsets = Platform.OS === "ios",
   ...props
 }: ModalSheetBodyProps) {
-  const isControlledSheet = React.useContext(ModalSheetControlledContext);
-  const { height: windowHeight } = useWindowDimensions();
-
   return (
     <ScrollView
-      className={cn(isControlledSheet ? "w-full" : "flex-1", className)}
-      style={[
-        isControlledSheet ? { flexGrow: 0, maxHeight: Math.round(windowHeight * 0.56) } : undefined,
-        style,
-      ]}
+      className={cn("flex-1", className)}
+      style={style}
       contentContainerClassName={cn("p-5 gap-4", contentContainerClassName)}
       contentContainerStyle={contentContainerStyle}
       keyboardShouldPersistTaps={keyboardShouldPersistTaps}
@@ -103,65 +84,37 @@ export function ModalSheetFooter({ children, className, style, ...props }: Modal
   const bottomInset = Math.max(insets.bottom, 16);
 
   return (
-    <View
-      className={cn(
-        "flex-row items-center justify-end gap-3 border-t border-border/60 bg-background px-5 pt-3",
-        className,
-      )}
-      style={[{ paddingBottom: bottomInset }, style]}
-      {...props}
-    >
-      {children}
+    <View className="bg-background">
+      <Separator />
+      <View
+        className={cn(
+          "flex-row items-center justify-center gap-3 bg-background px-5 pt-3",
+          className,
+        )}
+        style={[{ paddingBottom: bottomInset }, style]}
+        {...props}
+      >
+        {children}
+      </View>
     </View>
   );
 }
 
-export type ModalSheetSnapPoint = "half" | "full" | { fraction: number } | { height: number };
-
 export interface ModalSheetProps extends React.ComponentPropsWithoutRef<typeof View> {
   children?: React.ReactNode;
   showGrabHandle?: boolean;
-  isPresented?: boolean;
-  onDismiss?: () => void;
-  snapPoints?: ModalSheetSnapPoint[];
+  testID?: string;
 }
 
 export function ModalSheetRoot({
   children,
   showGrabHandle = true,
-  isPresented,
-  onDismiss,
-  snapPoints,
   className,
+  testID,
   ...props
 }: ModalSheetProps) {
-  const colorScheme = useColorScheme();
-  const containerColor =
-    colorScheme === "dark" ? NAV_THEME.dark.background : NAV_THEME.light.background;
-
-  if (isPresented !== undefined) {
-    return (
-      <ModalSheetControlledContext.Provider value={true}>
-        <ExpoUIBottomSheet
-          isPresented={isPresented}
-          onDismiss={onDismiss ?? (() => {})}
-          snapPoints={snapPoints}
-          showDragIndicator={showGrabHandle}
-          contentPadding={0}
-          containerColor={containerColor}
-        >
-          <RNHostView matchContents={{ vertical: true }}>
-            <View className={cn("w-full bg-background", className)} {...props}>
-              {children}
-            </View>
-          </RNHostView>
-        </ExpoUIBottomSheet>
-      </ModalSheetControlledContext.Provider>
-    );
-  }
-
   return (
-    <View className={cn("flex-1 bg-background", className)} {...props}>
+    <View className={cn("flex-1 bg-background", className)} testID={testID} {...props}>
       <KeyboardAvoidingView behavior="padding" className="flex-1">
         {Platform.OS === "android" && showGrabHandle ? <ModalGrabHandle className="py-2" /> : null}
         {children}

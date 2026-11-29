@@ -1,8 +1,10 @@
 export const HEX_COLOR_REGEX = /^#([0-9A-Fa-f]{6})$/;
 
+export const OWNER_COLOR = "#059669";
+
 export const PRESET_COLORS = [
-  "#3B82F6", // Blue
-  "#10B981", // Emerald
+  "#059669", // Emerald
+  "#10B981", // Mint Emerald
   "#8A05BE", // Purple
   "#F59E0B", // Amber
   "#EF4444", // Red
@@ -12,24 +14,62 @@ export const PRESET_COLORS = [
   "#14B8A6", // Teal
   "#F97316", // Orange
   "#64748B", // Slate
-  "#18181B", // Dark
+  "#0284C7", // Sky
+  "#022C22", // Deep Forest
 ];
+
+export const THEME = {
+  light: {
+    background: "#ECFDF5",
+    card: "#D1FAE5",
+    popover: "#A7F3D0",
+    foreground: "#022C22",
+    mutedForeground: "#065F46",
+    primary: "#059669",
+    primaryHover: "#047857",
+    primaryForeground: "#ECFDF5",
+    border: "#6EE7B7",
+    success: "#059669",
+    successForeground: "#ECFDF5",
+    warning: "#D97706",
+    warningForeground: "#ECFDF5",
+    destructive: "#DC2626",
+    destructiveForeground: "#ECFDF5",
+  },
+  dark: {
+    background: "#022C22",
+    card: "#064E3B",
+    popover: "#065F46",
+    foreground: "#ECFDF5",
+    mutedForeground: "#6EE7B7",
+    primary: "#10B981",
+    primaryHover: "#34D399",
+    primaryForeground: "#022C22",
+    border: "#047857",
+    success: "#10B981",
+    successForeground: "#022C22",
+    warning: "#F59E0B",
+    warningForeground: "#022C22",
+    destructive: "#EF4444",
+    destructiveForeground: "#ECFDF5",
+  },
+} as const;
 
 export const NAV_THEME = {
   light: {
-    background: "hsl(240 20% 96%)",
-    border: "hsl(240 6% 90%)",
-    card: "hsl(0 0% 100%)",
-    notification: "hsl(3 100% 59%)",
-    primary: "hsl(211 100% 50%)",
-    text: "hsl(240 10% 4%)",
+    background: THEME.light.background,
+    border: THEME.light.border,
+    card: THEME.light.card,
+    notification: THEME.light.destructive,
+    primary: THEME.light.primary,
+    text: THEME.light.foreground,
   },
   dark: {
-    background: "hsl(240 10% 4%)",
-    border: "hsl(240 4% 18%)",
-    card: "hsl(240 5% 10%)",
-    notification: "hsl(3 100% 59%)",
-    primary: "hsl(211 100% 50%)",
-    text: "hsl(0 0% 98%)",
+    background: THEME.dark.background,
+    border: THEME.dark.border,
+    card: THEME.dark.card,
+    notification: THEME.dark.destructive,
+    primary: THEME.dark.primary,
+    text: THEME.dark.foreground,
   },
 } as const;

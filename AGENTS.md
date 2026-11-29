@@ -16,6 +16,7 @@ O projeto segue estritamente uma arquitetura baseada em features tanto no client
 - **Gerenciador de Pacotes:** `pnpm` (obrigatório em todos os comandos de instalação e scripts).
 - **Mobile:** React Native Expo com TypeScript.
 - **Roteamento:** Expo Router (com API Routes integradas em `app/api/...`).
+- **Documentação da API:** OpenAPI 3.0.3 + Swagger UI em `/api/docs` e `/api/docs/openapi` (exposta apenas quando `APP_ENV=development` no `.env`).
 - **Banco de Dados & ORM:** Drizzle ORM conectado diretamente ao PostgreSQL local.
 - **Segurança & Auth:** Autenticação com JWT, hashing seguro de senhas, armazenamento seguro com `expo-secure-store`.
 
@@ -28,6 +29,12 @@ O projeto segue estritamente uma arquitetura baseada em features tanto no client
   1. Verificação do Prettier (`prettier --check .`)
   2. Linter ESLint (`eslint .`)
   3. Suíte de testes (`jest` ou `vitest`)
+
+### Documentação da API (Swagger / OpenAPI)
+
+- **Localização e Exposição:** A especificação OpenAPI 3.0.3 e o renderer do Swagger UI ficam em `src/server/docs/` e são servidos pelas API Routes `src/app/api/docs+api.ts` (`GET /api/docs`) e `src/app/api/docs/openapi+api.ts` (`GET /api/docs/openapi`).
+- **Controle de Ambiente:** A documentação só fica acessível quando `APP_ENV=development` no `.env` (em `production` ou quando ausente, as rotas retornam `404`).
+- **Regra Obrigatória de Atualização:** Sempre que qualquer mudança ocorrer na API — como criação, remoção ou alteração de rotas em `src/app/api/`, parâmetros de query/path, schemas Zod em `src/server/[feat]/schemas/`, payloads de requisição, formatos de resposta, códigos HTTP ou requisitos de autenticação — a especificação em `src/server/docs/` **deve ser atualizada junto** na mesma alteração. A cobertura básica das rotas em `src/app/api/` é verificada automaticamente por `src/server/docs/tests/openapi.test.ts` no `pnpm check`.
 
 ### Design System & UI/UX
 

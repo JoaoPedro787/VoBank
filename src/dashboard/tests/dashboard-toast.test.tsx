@@ -144,7 +144,7 @@ describe("Dashboard Split Toast & Confirmation Dialog (TDD)", () => {
       const renderedItem = flatList.props.renderItem({ item: unpaidItem });
 
       const cardPressable = renderedItem.props.children;
-      const actionLine = cardPressable.props.children[1];
+      const actionLine = cardPressable.props.children[2];
       const statusPressable = actionLine.props.children[1];
 
       statusPressable.props.onPress();

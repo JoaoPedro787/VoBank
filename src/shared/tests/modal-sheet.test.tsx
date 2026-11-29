@@ -1,12 +1,13 @@
 import * as React from "react";
-import { Text } from "react-native";
+import { Text as RNText } from "react-native";
 import { router } from "expo-router";
 import {
+  Button,
   ModalSheet,
-  ModalSheetHeader,
   ModalSheetBody,
   ModalSheetFooter,
-  Button,
+  ModalSheetHeader,
+  Text,
 } from "../components";
 
 jest.mock("expo-router", () => ({
@@ -30,7 +31,7 @@ describe("ModalSheet Compound Component (TDD & Unit)", () => {
     it("should render ModalSheet with default grab handle and children", () => {
       const element = (
         <ModalSheet>
-          <Text>Conteúdo Interno</Text>
+          <RNText>Conteúdo Interno</RNText>
         </ModalSheet>
       );
       expect(element).toBeDefined();
@@ -40,23 +41,11 @@ describe("ModalSheet Compound Component (TDD & Unit)", () => {
     it("should allow disabling grab handle", () => {
       const element = (
         <ModalSheet showGrabHandle={false}>
-          <Text>Sem Grab Handle</Text>
+          <RNText>Sem Grab Handle</RNText>
         </ModalSheet>
       );
       expect(element).toBeDefined();
       expect(element.props.showGrabHandle).toBe(false);
-    });
-
-    it("should support controlled BottomSheet with isPresented and snapPoints", () => {
-      const handleDismiss = jest.fn();
-      const element = (
-        <ModalSheet isPresented={true} onDismiss={handleDismiss} snapPoints={["half", "full"]}>
-          <Text>Controlled Sheet</Text>
-        </ModalSheet>
-      );
-      expect(element).toBeDefined();
-      expect(element.props.isPresented).toBe(true);
-      expect(element.props.snapPoints).toEqual(["half", "full"]);
     });
   });
 
@@ -91,7 +80,7 @@ describe("ModalSheet Compound Component (TDD & Unit)", () => {
     it("should render body with scroll configuration and children", () => {
       const element = (
         <ModalSheet.Body contentContainerClassName="p-6">
-          <Text>Formulário aqui</Text>
+          <RNText>Formulário aqui</RNText>
         </ModalSheet.Body>
       );
       expect(element).toBeDefined();
@@ -102,7 +91,7 @@ describe("ModalSheet Compound Component (TDD & Unit)", () => {
     it("should allow customizing keyboardShouldPersistTaps", () => {
       const element = (
         <ModalSheetBody keyboardShouldPersistTaps="always">
-          <Text>Campo 1</Text>
+          <RNText>Campo 1</RNText>
         </ModalSheetBody>
       );
       expect(element).toBeDefined();
@@ -111,14 +100,18 @@ describe("ModalSheet Compound Component (TDD & Unit)", () => {
   });
 
   describe("ModalSheet.Footer Subcomponent", () => {
-    it("should render footer with action buttons", () => {
+    it("should render footer with compositional RNR Button children", () => {
       const handleCancel = jest.fn();
       const handleSave = jest.fn();
 
       const element = (
         <ModalSheet.Footer>
-          <Button variant="secondary" label="Cancelar" onPress={handleCancel} />
-          <Button variant="default" label="Salvar" onPress={handleSave} />
+          <Button variant="secondary" onPress={handleCancel}>
+            <Text>Cancelar</Text>
+          </Button>
+          <Button variant="default" onPress={handleSave}>
+            <Text>Salvar</Text>
+          </Button>
         </ModalSheet.Footer>
       );
 
@@ -129,7 +122,9 @@ describe("ModalSheet Compound Component (TDD & Unit)", () => {
     it("should instantiate ModalSheetFooter directly and support router.back mock", () => {
       const element = (
         <ModalSheetFooter>
-          <Button label="Ação Direta" />
+          <Button>
+            <Text>Ação Direta</Text>
+          </Button>
         </ModalSheetFooter>
       );
       expect(element).toBeDefined();
@@ -148,12 +143,16 @@ describe("ModalSheet Compound Component (TDD & Unit)", () => {
             onClose={handleClose}
           />
           <ModalSheet.Body>
-            <Text>Nome do Cartão</Text>
-            <Text>Limite</Text>
+            <RNText>Nome do Cartão</RNText>
+            <RNText>Limite</RNText>
           </ModalSheet.Body>
           <ModalSheet.Footer>
-            <Button variant="outline" label="Voltar" onPress={handleClose} />
-            <Button variant="default" label="Confirmar" />
+            <Button variant="outline" onPress={handleClose}>
+              <Text>Voltar</Text>
+            </Button>
+            <Button variant="default">
+              <Text>Confirmar</Text>
+            </Button>
           </ModalSheet.Footer>
         </ModalSheet>
       );
@@ -167,6 +166,11 @@ describe("ModalSheet Compound Component (TDD & Unit)", () => {
       expect(ModalSheet.Body).toBeDefined();
       expect(ModalSheet.Footer).toBeDefined();
       expect(ModalSheet.GrabHandle).toBeDefined();
+    });
+
+    it("should render ModalSheetBody with flex-1 so sheet content fills native formSheet", () => {
+      const rendered = ModalSheetBody({ children: <RNText>Parcelas</RNText> });
+      expect(rendered.props.className).toContain("flex-1");
     });
   });
 });

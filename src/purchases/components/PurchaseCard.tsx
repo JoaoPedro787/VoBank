@@ -1,17 +1,22 @@
 import * as React from "react";
-import { View, Text, Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 import {
-  Banknote,
-  Wallet,
-  Calendar,
-  Users,
-  Pencil,
-  CheckCircle2,
+  Warning,
+  Money,
+  CalendarBlank,
+  CheckCircle,
   Clock,
-  AlertTriangle,
-} from "lucide-react-native";
-import { Badge } from "@/shared/components/Badge";
+  PencilSimple,
+  Users,
+  Wallet,
+} from "phosphor-react-native";
 import { AnimatedScaleFade } from "@/shared/components/AnimatedScaleFade";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { Icon } from "@/shared/components/ui/icon";
+import { Separator } from "@/shared/components/ui/separator";
+import { Text } from "@/shared/components/ui/text";
+import { OWNER_COLOR } from "@/shared/constants/colors";
 import { PurchaseClient } from "../types/purchases.types";
 import { formatDateBR } from "../utils/purchase-date";
 import { getPurchasePaymentSummary } from "../utils/purchase-status";
@@ -57,7 +62,7 @@ export function PurchaseCard({ purchase, onPress, onPressEdit }: PurchaseCardPro
       list.unshift({
         id: "owner",
         name: "Você",
-        color: "#3B82F6",
+        color: OWNER_COLOR,
         isOwner: true,
       });
     }
@@ -69,11 +74,7 @@ export function PurchaseCard({ purchase, onPress, onPressEdit }: PurchaseCardPro
   const paymentStatus = React.useMemo(() => {
     const summary = getPurchasePaymentSummary(purchase);
     const icon =
-      summary.category === "paid"
-        ? CheckCircle2
-        : summary.category === "overdue"
-          ? AlertTriangle
-          : Clock;
+      summary.category === "paid" ? CheckCircle : summary.category === "overdue" ? Warning : Clock;
 
     return {
       label: summary.label,
@@ -95,29 +96,35 @@ export function PurchaseCard({ purchase, onPress, onPressEdit }: PurchaseCardPro
     <AnimatedScaleFade duration={180}>
       <Pressable
         onPress={handleCardPress}
-        className="rounded-2xl border border-border bg-card p-4 shadow-sm gap-3 active:opacity-90"
+        className="gap-3 rounded-2xl border border-border bg-card p-4 active:opacity-90"
       >
         {/* Linha Superior: Descrição, Valor e Gatilho de Edição */}
         <View className="flex-row items-start justify-between gap-3">
-          <View className="flex-1 min-w-0 pr-1">
-            <Text numberOfLines={2} className="text-base font-bold text-foreground leading-snug">
+          <View className="min-w-0 flex-1 pr-1">
+            <Text
+              numberOfLines={2}
+              className="font-sans-bold text-base leading-snug text-foreground"
+            >
               {purchase.description}
             </Text>
 
             {/* Data e Parcelas */}
-            <View className="flex-row items-center gap-2 mt-1 flex-wrap">
+            <View className="mt-1 flex-row flex-wrap items-center gap-2">
               <View className="flex-row items-center gap-1">
-                <Calendar size={12} color="#71717a" />
-                <Text className="text-xs text-muted-foreground">
+                <Icon as={CalendarBlank} size={12} className="text-muted-foreground" />
+                <Text variant="muted" className="text-xs">
                   {formatDateBR(purchase.purchaseDate)}
                 </Text>
               </View>
 
-              <Text className="text-xs text-muted-foreground/60">•</Text>
+              <Text variant="muted" className="text-xs opacity-60">
+                •
+              </Text>
 
               <Text
                 numberOfLines={1}
-                className="text-xs font-semibold text-muted-foreground tabular-nums"
+                variant="muted"
+                className="font-sans-semibold text-xs tabular-nums"
               >
                 {installmentsCount > 1
                   ? `${installmentsCount}x de R$ ${installmentValue.toFixed(2).replace(".", ",")}`
@@ -127,27 +134,29 @@ export function PurchaseCard({ purchase, onPress, onPressEdit }: PurchaseCardPro
           </View>
 
           {/* Valor Total e Botão Editar */}
-          <View className="items-end gap-1.5 shrink-0 max-w-[45%]">
+          <View className="max-w-[45%] shrink-0 items-end gap-1.5">
             <Text
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.7}
-              className="text-base font-bold text-foreground tabular-nums tracking-tight"
+              className="font-heading text-base tracking-tight text-foreground tabular-nums"
             >
               R$ {numericTotal.toFixed(2).replace(".", ",")}
             </Text>
 
-            <Pressable
+            <Button
+              variant="ghost"
+              size="icon"
               onPress={(event) => {
                 event?.stopPropagation?.();
                 onPressEdit?.(purchase);
               }}
               hitSlop={8}
-              className="h-7 w-7 rounded-full bg-muted items-center justify-center active:scale-95 active:opacity-60"
+              className="h-7 w-7 rounded-full bg-background/70"
               accessibilityLabel="Editar compra"
             >
-              <Pencil size={13} color="#71717a" />
-            </Pressable>
+              <Icon as={PencilSimple} size={13} className="text-muted-foreground" />
+            </Button>
           </View>
         </View>
 
@@ -155,78 +164,74 @@ export function PurchaseCard({ purchase, onPress, onPressEdit }: PurchaseCardPro
         <View className="flex-row flex-wrap items-center gap-1.5 pt-0.5">
           {/* Badge de Pagamento / Cartão */}
           {purchase.paymentMethod === "credit" && purchase.creditCard ? (
-            <View className="flex-row items-center gap-1.5 rounded-full bg-muted/80 px-2.5 py-1 border border-border">
+            <Badge variant="outline" className="gap-1.5 bg-background/60 px-2.5 py-1">
               <View
-                className="h-2.5 w-2.5 rounded-full shrink-0"
+                className="h-2.5 w-2.5 shrink-0 rounded-full"
                 style={{ backgroundColor: purchase.creditCard.color }}
               />
               <Text
                 numberOfLines={1}
-                className="text-xs font-semibold text-foreground max-w-[120px]"
+                className="max-w-[120px] font-sans-semibold text-xs text-foreground"
               >
                 {purchase.creditCard.name}
               </Text>
-              <Text className="text-[10px] uppercase font-bold text-muted-foreground">
+              <Text className="font-sans-bold text-[10px] uppercase text-muted-foreground">
                 {purchase.creditCard.flag}
               </Text>
-            </View>
+            </Badge>
           ) : purchase.paymentMethod === "debit" ? (
-            <View className="flex-row items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 border border-emerald-500/20">
-              <Wallet size={12} color="#10B981" />
-              <Text className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                Débito
-              </Text>
-            </View>
+            <Badge variant="success" className="gap-1.5 px-2.5 py-1">
+              <Icon as={Wallet} size={12} />
+              <Text>Débito</Text>
+            </Badge>
           ) : (
-            <View className="flex-row items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-1 border border-amber-500/20">
-              <Banknote size={12} color="#F59E0B" />
-              <Text className="text-xs font-semibold text-amber-600 dark:text-amber-400">
-                À Vista
-              </Text>
-            </View>
+            <Badge variant="warning" className="gap-1.5 px-2.5 py-1">
+              <Icon as={Money} size={12} />
+              <Text>À Vista</Text>
+            </Badge>
           )}
 
           {/* Badges de Participantes (Divisão / Rachado) */}
           {participants.length > 0 ? (
-            <View className="flex-row items-center gap-1 flex-wrap">
-              <Users size={12} color="#71717a" />
+            <View className="flex-row flex-wrap items-center gap-1">
+              <Icon as={Users} size={12} className="text-muted-foreground" />
               {participants.slice(0, 3).map((p) => (
                 <View
                   key={p.id}
-                  className="flex-row items-center gap-1 rounded-full bg-muted/70 px-2 py-0.5 border border-border/80 max-w-[110px]"
+                  className="max-w-[110px] flex-row items-center gap-1 rounded-full border border-border bg-background/60 px-2 py-0.5"
                 >
                   <View
-                    className="h-2 w-2 rounded-full shrink-0"
+                    className="h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: p.color }}
                   />
-                  <Text numberOfLines={1} className="text-[11px] font-medium text-foreground">
+                  <Text numberOfLines={1} className="font-sans-medium text-[11px] text-foreground">
                     {p.name}
                   </Text>
                 </View>
               ))}
               {participants.length > 3 ? (
-                <View className="rounded-full bg-muted px-1.5 py-0.5">
-                  <Text className="text-[10px] font-bold text-muted-foreground">
-                    +{participants.length - 3}
-                  </Text>
-                </View>
+                <Badge variant="installment" className="px-1.5 py-0.5">
+                  <Text className="text-[10px]">+{participants.length - 3}</Text>
+                </Badge>
               ) : null}
             </View>
           ) : null}
         </View>
 
+        <Separator />
+
         {/* Rodapé do Card: Status da Parcela */}
-        <View className="flex-row items-center justify-between border-t border-border/40 pt-2.5 gap-2">
-          <View className="flex-row items-center gap-1.5 shrink-0">
+        <View className="flex-row items-center justify-between gap-2">
+          <View className="shrink-0 flex-row items-center gap-1.5">
             <Badge variant={paymentStatus.variant} className="gap-1 px-2.5 py-0.5">
-              <StatusIcon size={11} />
-              <Text numberOfLines={1} className="text-[11px] font-bold">
+              <Icon as={StatusIcon} size={11} />
+              <Text numberOfLines={1} className="font-sans-bold text-[11px]">
                 {paymentStatus.label}
               </Text>
             </Badge>
           </View>
 
-          <Text numberOfLines={1} className="text-[11px] text-muted-foreground shrink-1 text-right">
+          <Text numberOfLines={1} variant="muted" className="shrink text-right text-[11px]">
             Toque para quitar ou ver parcelas
           </Text>
         </View>

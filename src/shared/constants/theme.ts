@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, type Theme } from "expo-router";
-import { NAV_THEME } from "./colors";
+import { NAV_THEME, THEME } from "./colors";
 
-export { NAV_THEME };
+export { NAV_THEME, THEME };
 
 export const LightNavTheme: Theme = {
   ...DefaultTheme,
