@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { apiSuccess, apiSuccessWithEtag, handleApiError } from "../utils/api-response";
+import { createLogger, createMemoryTransport, LOG_EVENTS } from "../logger";
 import {
   BadRequestError,
   UnauthorizedError,
@@ -106,7 +107,10 @@ describe("API Response Utilities (TDD Unit Tests)", () => {
         zodError = err;
       }
 
-      const response = handleApiError(zodError);
+      const memory = createMemoryTransport();
+      const testLogger = createLogger({ level: "debug", transport: memory.transport });
+
+      const response = handleApiError(zodError, testLogger);
       expect(response.status).toBe(400);
 
       const json = await response.json();
@@ -115,6 +119,11 @@ describe("API Response Utilities (TDD Unit Tests)", () => {
       expect(json.details.length).toBe(2);
       expect(json.details[0].path).toBe("name");
       expect(json.details[1].path).toBe("email");
+
+      expect(memory.entries).toHaveLength(1);
+      expect(memory.entries[0].level).toBe("warn");
+      expect(memory.entries[0].event).toBe(LOG_EVENTS.VALIDATION_FAILED);
+      expect(memory.entries[0].data).toEqual({ paths: ["name", "email"] });
     });
 
     it("should format AppError into respective status code and message", async () => {
@@ -135,18 +144,21 @@ describe("API Response Utilities (TDD Unit Tests)", () => {
       }
     });
 
-    it("should format unexpected errors into 500 internal server error", async () => {
-      // Mock console.error to avoid polluting test logs
-      const spy = jest.spyOn(console, "error").mockImplementation(() => {});
+    it("should format unexpected errors into 500 internal server error and log UNHANDLED_ERROR", async () => {
+      const memory = createMemoryTransport();
+      const testLogger = createLogger({ level: "debug", transport: memory.transport });
 
       const genericError = new Error("Something broke internally");
-      const response = handleApiError(genericError);
+      const response = handleApiError(genericError, testLogger);
 
       expect(response.status).toBe(500);
       const json = await response.json();
       expect(json.error).toBe("Erro interno do servidor");
 
-      spy.mockRestore();
+      expect(memory.entries).toHaveLength(1);
+      expect(memory.entries[0].level).toBe("error");
+      expect(memory.entries[0].event).toBe(LOG_EVENTS.UNHANDLED_ERROR);
+      expect(memory.entries[0].error?.message).toBe("Something broke internally");
     });
   });
 });

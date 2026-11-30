@@ -6,6 +6,10 @@ import { drizzle as drizzlePostgres, type PostgresJsDatabase } from "drizzle-orm
 import * as dotenv from "dotenv";
 import postgres from "postgres";
 import * as schema from "./schema";
+import { logger } from "./logger/singleton";
+import { LOG_EVENTS } from "./logger/types";
+
+const dbLogger = logger.child({ feature: "db" });
 
 // TODO: Verificar essa parte do DB, não dei tanta atenção e deixei a IA fazer de ponta a ponta
 
@@ -85,7 +89,7 @@ export async function testConnection(): Promise<boolean> {
     await instance.execute(sql`SELECT 1 as connected`);
     return true;
   } catch (error) {
-    console.error("Database connection error:", error);
+    dbLogger.error(LOG_EVENTS.DB_CONNECTION_FAILED, "Database connection error", { error });
     return false;
   }
 }

@@ -1,5 +1,6 @@
 import { getPeopleService } from "../../../server/people/services";
 import { requireAuth } from "../../../server/auth/middleware/auth.middleware";
+import { withRequestLogging } from "../../../server/shared/logger";
 import {
   apiSuccess,
   apiSuccessWithEtag,
@@ -23,30 +24,36 @@ function extractId(request: Request, contextOrParams?: RouteContext): string {
 }
 
 export async function GET(request: Request, contextOrParams?: RouteContext): Promise<Response> {
-  try {
-    const authUser = requireAuth(request);
-    const id = extractId(request, contextOrParams);
-    const peopleService = getPeopleService();
-    const person = await peopleService.getPerson(id, authUser.userId);
+  return withRequestLogging("people", request, async ({ log, setUserId }) => {
+    try {
+      const authUser = requireAuth(request, log);
+      setUserId(authUser.userId);
+      const id = extractId(request, contextOrParams);
+      const peopleService = getPeopleService();
+      const person = await peopleService.getPerson(id, authUser.userId);
 
-    return apiSuccessWithEtag(request, person, 200);
-  } catch (error) {
-    return handleApiError(error);
-  }
+      return apiSuccessWithEtag(request, person, 200);
+    } catch (error) {
+      return handleApiError(error, log);
+    }
+  });
 }
 
 export async function PUT(request: Request, contextOrParams?: RouteContext): Promise<Response> {
-  try {
-    const authUser = requireAuth(request);
-    const id = extractId(request, contextOrParams);
-    const body = await request.json();
-    const peopleService = getPeopleService();
-    const updated = await peopleService.updatePerson(id, authUser.userId, body);
+  return withRequestLogging("people", request, async ({ log, setUserId }) => {
+    try {
+      const authUser = requireAuth(request, log);
+      setUserId(authUser.userId);
+      const id = extractId(request, contextOrParams);
+      const body = await request.json();
+      const peopleService = getPeopleService();
+      const updated = await peopleService.updatePerson(id, authUser.userId, body);
 
-    return apiSuccess(updated, 200);
-  } catch (error) {
-    return handleApiError(error);
-  }
+      return apiSuccess(updated, 200);
+    } catch (error) {
+      return handleApiError(error, log);
+    }
+  });
 }
 
 export async function PATCH(request: Request, contextOrParams?: RouteContext): Promise<Response> {
@@ -54,14 +61,17 @@ export async function PATCH(request: Request, contextOrParams?: RouteContext): P
 }
 
 export async function DELETE(request: Request, contextOrParams?: RouteContext): Promise<Response> {
-  try {
-    const authUser = requireAuth(request);
-    const id = extractId(request, contextOrParams);
-    const peopleService = getPeopleService();
-    await peopleService.deletePerson(id, authUser.userId);
+  return withRequestLogging("people", request, async ({ log, setUserId }) => {
+    try {
+      const authUser = requireAuth(request, log);
+      setUserId(authUser.userId);
+      const id = extractId(request, contextOrParams);
+      const peopleService = getPeopleService();
+      await peopleService.deletePerson(id, authUser.userId);
 
-    return apiSuccess({ message: "Pessoa removida com sucesso" }, 200);
-  } catch (error) {
-    return handleApiError(error);
-  }
+      return apiSuccess({ message: "Pessoa removida com sucesso" }, 200);
+    } catch (error) {
+      return handleApiError(error, log);
+    }
+  });
 }

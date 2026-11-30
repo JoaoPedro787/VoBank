@@ -1,5 +1,6 @@
 import { getCreditCardsService } from "../../../server/credit-cards/services";
 import { requireAuth } from "../../../server/auth/middleware/auth.middleware";
+import { withRequestLogging } from "../../../server/shared/logger";
 import {
   apiSuccess,
   apiSuccessWithEtag,
@@ -23,30 +24,36 @@ function extractId(request: Request, contextOrParams?: RouteContext): string {
 }
 
 export async function GET(request: Request, contextOrParams?: RouteContext): Promise<Response> {
-  try {
-    const authUser = requireAuth(request);
-    const id = extractId(request, contextOrParams);
-    const cardsService = getCreditCardsService();
-    const card = await cardsService.getCard(id, authUser.userId);
+  return withRequestLogging("credit-cards", request, async ({ log, setUserId }) => {
+    try {
+      const authUser = requireAuth(request, log);
+      setUserId(authUser.userId);
+      const id = extractId(request, contextOrParams);
+      const cardsService = getCreditCardsService();
+      const card = await cardsService.getCard(id, authUser.userId);
 
-    return apiSuccessWithEtag(request, card, 200);
-  } catch (error) {
-    return handleApiError(error);
-  }
+      return apiSuccessWithEtag(request, card, 200);
+    } catch (error) {
+      return handleApiError(error, log);
+    }
+  });
 }
 
 export async function PUT(request: Request, contextOrParams?: RouteContext): Promise<Response> {
-  try {
-    const authUser = requireAuth(request);
-    const id = extractId(request, contextOrParams);
-    const body = await request.json();
-    const cardsService = getCreditCardsService();
-    const updated = await cardsService.updateCard(id, authUser.userId, body);
+  return withRequestLogging("credit-cards", request, async ({ log, setUserId }) => {
+    try {
+      const authUser = requireAuth(request, log);
+      setUserId(authUser.userId);
+      const id = extractId(request, contextOrParams);
+      const body = await request.json();
+      const cardsService = getCreditCardsService();
+      const updated = await cardsService.updateCard(id, authUser.userId, body);
 
-    return apiSuccess(updated, 200);
-  } catch (error) {
-    return handleApiError(error);
-  }
+      return apiSuccess(updated, 200);
+    } catch (error) {
+      return handleApiError(error, log);
+    }
+  });
 }
 
 export async function PATCH(request: Request, contextOrParams?: RouteContext): Promise<Response> {
@@ -54,14 +61,17 @@ export async function PATCH(request: Request, contextOrParams?: RouteContext): P
 }
 
 export async function DELETE(request: Request, contextOrParams?: RouteContext): Promise<Response> {
-  try {
-    const authUser = requireAuth(request);
-    const id = extractId(request, contextOrParams);
-    const cardsService = getCreditCardsService();
-    await cardsService.deleteCard(id, authUser.userId);
+  return withRequestLogging("credit-cards", request, async ({ log, setUserId }) => {
+    try {
+      const authUser = requireAuth(request, log);
+      setUserId(authUser.userId);
+      const id = extractId(request, contextOrParams);
+      const cardsService = getCreditCardsService();
+      await cardsService.deleteCard(id, authUser.userId);
 
-    return apiSuccess({ message: "Cartão removido com sucesso" }, 200);
-  } catch (error) {
-    return handleApiError(error);
-  }
+      return apiSuccess({ message: "Cartão removido com sucesso" }, 200);
+    } catch (error) {
+      return handleApiError(error, log);
+    }
+  });
 }
