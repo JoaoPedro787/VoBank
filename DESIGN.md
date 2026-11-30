@@ -1,51 +1,89 @@
-# Sistema de Design Monocromático: Verde Esmeralda
+---
+name: VóBank
+description: Cartão Black & Esmeralda — superfícies neutras em pedra fosca e grafite escovado com identidade esmeralda para gestão de cartões compartilhados.
+colors:
+  primary: "#059669"
+  primary-hover: "#047857"
+  primary-foreground: "#FFFFFF"
+  background-light: "#F6F7F6"
+  card-light: "#FFFFFF"
+  foreground-light: "#111614"
+  muted-light: "#ECEFED"
+  muted-foreground-light: "#525E58"
+  accent-light: "#E6F4EE"
+  border-light: "#E2E6E4"
+  input-light: "#D5DBD8"
+  primary-dark: "#10B981"
+  primary-hover-dark: "#34D399"
+  primary-foreground-dark: "#071A13"
+  background-dark: "#0E1210"
+  card-dark: "#161C19"
+  popover-dark: "#1E2622"
+  foreground-dark: "#F2F4F3"
+  muted-foreground-dark: "#9AA6A0"
+  accent-dark: "#162921"
+  border-dark: "#26302B"
+  input-dark: "#2F3B35"
+  success: "#059669"
+  warning: "#D97706"
+  destructive: "#DC2626"
+typography:
+  heading:
+    fontFamily: "CabinetGrotesk-Bold, sans-serif"
+    fontSize: "1.75rem"
+    fontWeight: 700
+    lineHeight: 1.15
+    letterSpacing: "-0.02em"
+  body:
+    fontFamily: "Switzer-Regular, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 400
+    lineHeight: 1.45
+    letterSpacing: "0em"
+  label:
+    fontFamily: "Switzer-Semibold, sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: "0.04em"
+rounded:
+  sm: "8px"
+  md: "10px"
+  lg: "12px"
+  card: "14px"
+  pill: "9999px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "16px"
+  lg: "20px"
+  xl: "24px"
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.primary-foreground}"
+    rounded: "{rounded.lg}"
+    padding: "14px 20px"
+  button-primary-hover:
+    backgroundColor: "{colors.primary-hover}"
+  card:
+    backgroundColor: "{colors.card-light}"
+    textColor: "{colors.foreground-light}"
+    rounded: "{rounded.card}"
+    padding: "20px"
+---
 
-Este documento define os tokens de cor, contrastes e diretrizes de aplicação para a paleta monocromática **Verde Esmeralda** (`HSL ~158°–160°`). O objetivo é substituir o uso tradicional de preto e branco puros por variações de luminância e saturação de um único matiz, garantindo coesão visual, conforto de leitura e hierarquia clara.
+# VóBank Design System — Cartão Black & Esmeralda
 
-## 1. Visão Geral da Estratégia
+<!-- impeccable:design-map -->
 
-- **Matiz Base:** Verde Esmeralda (`158°` a `160°` no círculo cromático).
+Name: VóBank
+Colors: primary #059669, primary-hover #047857, primary-foreground #FFFFFF, background-light #F6F7F6, card-light #FFFFFF, foreground-light #111614, muted-light #ECEFED, muted-foreground-light #525E58, accent-light #E6F4EE (+16 more in the frontmatter)
+Fonts: CabinetGrotesk-Bold (heading); Switzer-Regular (body); Switzer-Semibold (label)
+Spacing: xs 4px, sm 8px, md 16px, lg 20px, xl 24px
+Radius: sm 8px, md 10px, lg 12px, card 14px, pill 9999px
+Elevation:
 
-- **Substituição do Preto Puro (`#000000`):** Utiliza-se `#022C22` (Verde Floresta Profundo), mantendo o contraste elevado sem rigidez visual.
-
-- **Substituição do Branco Puro (`#FFFFFF`):** Utiliza-se `#ECFDF5` (Menta Suave) como base principal, reservando o branco puro apenas para elevações pontuais no modo claro, se necessário.
-
-## 2. Tokens de Cor — Modo Claro (Light Mode)
-
-Ideal para interfaces limpas, editoriais, produtos de saúde, finanças ou tecnologia sustentável.
-
-| Token CSS          | Código HEX | Papel na Interface    | Diretriz de Uso                                                    |
-| ------------------ | ---------- | --------------------- | ------------------------------------------------------------------ |
-| `--bg-primary`     | `#ECFDF5`  | Fundo Principal       | Base geral da página e áreas amplas de respiro.                    |
-| `--bg-secondary`   | `#D1FAE5`  | Superfície Secundária | Cards, seções alternadas e áreas de destaque sutil.                |
-| `--bg-elevated`    | `#A7F3D0`  | Superfície Elevada    | Modais, estados de _hover_ em cartões e badges.                    |
-| `--text-primary`   | `#022C22`  | Texto Principal       | Títulos, cabeçalhos e corpo de texto principal (contraste > 13:1). |
-| `--text-secondary` | `#065F46`  | Texto Secundário      | Subtítulos, legendas, metadados e textos de apoio.                 |
-| `--accent`         | `#059669`  | Destaque / Primária   | Botões principais (CTAs), links ativos e indicadores.              |
-| `--accent-hover`   | `#047857`  | Destaque (Hover)      | Estado de interação ao passar o cursor sobre botões primários.     |
-| `--accent-text`    | `#ECFDF5`  | Texto sobre Destaque  | Rótulos e ícones inseridos dentro de botões `--accent`.            |
-| `--border`         | `#6EE7B7`  | Bordas e Divisores    | Contornos de inputs, linhas divisórias e separadores de cards.     |
-
-## 3. Tokens de Cor — Modo Escuro (Dark Mode)
-
-Ideal para dashboards modernos, landing pages de produtos digitais e interfaces noturnas envolventes.
-
-| Token CSS          | Código HEX | Papel na Interface    | Diretriz de Uso                                                      |
-| ------------------ | ---------- | --------------------- | -------------------------------------------------------------------- |
-| `--bg-primary`     | `#022C22`  | Fundo Principal       | Base escura profunda da aplicação, reduzindo a fadiga ocular.        |
-| `--bg-secondary`   | `#064E3B`  | Superfície Secundária | Cards, barras laterais e contêineres de conteúdo.                    |
-| `--bg-elevated`    | `#065F46`  | Superfície Elevada    | Menus suspensos, tooltips e estado de _hover_ em cards.              |
-| `--text-primary`   | `#ECFDF5`  | Texto Principal       | Títulos e textos principais em tom claro suave.                      |
-| `--text-secondary` | `#6EE7B7`  | Texto Secundário      | Parágrafos de apoio, labels e descrições secundárias.                |
-| `--accent`         | `#10B981`  | Destaque / Primária   | Botões principais e elementos de ação (mais luminoso para destaque). |
-| `--accent-hover`   | `#34D399`  | Destaque (Hover)      | Estado de interação ao passar o cursor sobre botões primários.       |
-| `--accent-text`    | `#022C22`  | Texto sobre Destaque  | Rótulos e ícones inseridos dentro de botões `--accent`.              |
-| `--border`         | `#047857`  | Bordas e Divisores    | Delimitação sutil entre blocos e componentes.                        |
-
-## 4. Boas Práticas de Aplicação
-
-1. **Hierarquia por Luminância:** Evite adicionar sombras pesadas para separar elementos; prefira alternar entre `--bg-primary` e `--bg-secondary` acompanhados de uma borda sutil (`1px solid var(--border)`).
-
-2. **Uso Moderado do `--accent`:** Reserve `#059669` (claro) e `#10B981` (escuro) estritamente para pontos de conversão, estados ativos e elementos que exigem atenção imediata do usuário.
-
-3. **Cartões de Contraste Invertido:** Para destacar um elemento único (como um plano recomendado ou banner de aviso), utilize `--accent` como fundo e `--accent-text` como cor de fonte.
+- Hierarquia por degrau tonal e hairline: Em vez de sombras pesadas ou fundos coloridos em cascata, a separação entre --background e --card ocorre por contraste tonal limpo acompanhado de borda 1px (hairlineWidth) em --border.
+- Modais e Bottom Sheets: Usam --popover (#FFFFFF no claro, #1E2622 no escuro) com scrim semitransparente atrás do sheet.
+  Full: .impeccable/design-full.md (read a section when you need its detail)

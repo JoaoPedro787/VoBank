@@ -1,11 +1,8 @@
 import * as React from "react";
 import { Pressable, View } from "react-native";
-import { CheckCircle, Clock, WarningCircle } from "phosphor-react-native";
-import { Badge } from "@/shared/components/ui/badge";
-import { Icon } from "@/shared/components/ui/icon";
-import { Separator } from "@/shared/components/ui/separator";
 import { Text } from "@/shared/components/ui/text";
 import { cn } from "@/shared/lib/utils";
+import { formatBRL } from "@/shared/utils/currency";
 import { PersonDashboardSummaryClient } from "../types/dashboard.types";
 
 interface PersonSummaryCardProps {
@@ -16,105 +13,71 @@ interface PersonSummaryCardProps {
 
 export function PersonSummaryCard({ person, isSelected, onPress }: PersonSummaryCardProps) {
   const remainingCount = person.pendingCount + person.overdueCount;
+  const total = Math.max(person.totalCommitted, 0);
+  const paidRatio = total > 0 ? Math.min(Math.max(person.totalPaid / total, 0), 1) : 0;
+
+  const statusLabel =
+    person.overdueCount > 0
+      ? `${person.overdueCount} atrasada(s)`
+      : remainingCount > 0
+        ? `${remainingCount} pendente(s)`
+        : "Quitado";
+
+  const statusColorClass =
+    person.overdueCount > 0
+      ? "text-destructive"
+      : remainingCount > 0
+        ? "text-warning"
+        : "text-success";
 
   return (
     <Pressable
       onPress={onPress}
       className={cn(
-        "w-56 gap-2.5 rounded-2xl border p-3.5 active:scale-[0.98] active:opacity-85",
-        isSelected ? "border-primary bg-accent/50" : "border-border bg-card",
+        "w-48 justify-between gap-3 rounded-2xl border p-3.5 active:scale-[0.98] active:opacity-85",
+        isSelected ? "border-primary bg-accent/60" : "border-border bg-card",
       )}
     >
-      {/* Header: Cor e Nome */}
-      <View className="flex-row items-center justify-between gap-1.5">
-        <View className="min-w-0 flex-1 flex-row items-center gap-2 pr-1">
-          <View
-            className="h-3 w-3 shrink-0 rounded-full"
-            style={{ backgroundColor: person.color }}
-          />
-          <Text numberOfLines={1} className="flex-1 font-sans-bold text-sm text-foreground">
-            {person.name}
+      {/* Avatar inicial + nome */}
+      <View className="flex-row items-center gap-2.5">
+        <View
+          className="h-8 w-8 shrink-0 items-center justify-center rounded-full"
+          style={{ backgroundColor: person.color }}
+        >
+          <Text className="font-heading text-xs text-white">
+            {(person.name[0] || "P").toUpperCase()}
           </Text>
         </View>
-
-        {person.overdueCount > 0 ? (
-          <Badge variant="destructive" className="px-1.5 py-0.5">
-            <Icon as={WarningCircle} size={10} />
-            <Text numberOfLines={1} className="text-[10px]">
-              {person.overdueCount} atrasada(s)
-            </Text>
-          </Badge>
-        ) : remainingCount > 0 ? (
-          <Badge variant="installment" className="px-1.5 py-0.5">
-            <Text numberOfLines={1} className="text-[10px]">
-              {remainingCount} restante(s)
-            </Text>
-          </Badge>
-        ) : (
-          <Badge variant="success" className="px-1.5 py-0.5">
-            <Text numberOfLines={1} className="text-[10px]">
-              Quitado
-            </Text>
-          </Badge>
-        )}
+        <View className="min-w-0 flex-1">
+          <Text numberOfLines={1} className="font-sans-bold text-sm text-foreground">
+            {person.name}
+          </Text>
+          <Text
+            numberOfLines={1}
+            className={cn("font-sans-semibold text-[11px]", statusColorClass)}
+          >
+            {statusLabel}
+          </Text>
+        </View>
       </View>
 
-      {/* Total Comprometido */}
-      <View>
-        <Text variant="muted" className="font-sans-medium text-xs">
-          Comprometido
-        </Text>
+      {/* Valor comprometido + barra sutil */}
+      <View className="gap-1.5">
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.7}
-          className="mt-0.5 font-heading text-lg tracking-tight text-foreground tabular-nums"
+          className="font-heading text-lg tracking-tight text-foreground tabular-nums"
         >
-          R$ {person.totalCommitted.toFixed(2)}
+          {formatBRL(person.totalCommitted)}
         </Text>
-      </View>
 
-      <Separator />
-
-      {/* Mini Métricas: Pago, Pendente, Vencido */}
-      <View className="flex-row items-center justify-between gap-1.5">
-        <View className="min-w-0 flex-1 flex-row items-center gap-1">
-          <Icon as={CheckCircle} size={12} className="text-success" />
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.7}
-            className="flex-1 font-sans-semibold text-[11px] text-success tabular-nums"
-          >
-            R$ {person.totalPaid.toFixed(2)}
-          </Text>
+        <View className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+          <View
+            className="h-full rounded-full bg-success"
+            style={{ width: `${paidRatio * 100}%` }}
+          />
         </View>
-
-        {person.totalOverdue > 0 ? (
-          <View className="min-w-0 flex-1 flex-row items-center justify-end gap-1">
-            <Icon as={WarningCircle} size={12} className="text-destructive" />
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}
-              className="flex-1 text-right font-sans-bold text-[11px] text-destructive tabular-nums"
-            >
-              R$ {person.totalOverdue.toFixed(2)}
-            </Text>
-          </View>
-        ) : (
-          <View className="min-w-0 flex-1 flex-row items-center justify-end gap-1">
-            <Icon as={Clock} size={12} className="text-warning" />
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}
-              className="flex-1 text-right font-sans-semibold text-[11px] text-warning tabular-nums"
-            >
-              R$ {person.totalPending.toFixed(2)}
-            </Text>
-          </View>
-        )}
       </View>
     </Pressable>
   );

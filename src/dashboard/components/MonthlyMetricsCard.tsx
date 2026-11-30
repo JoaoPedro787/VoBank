@@ -1,11 +1,10 @@
 import * as React from "react";
 import { View } from "react-native";
-import { CheckCircle, Clock, Warning } from "phosphor-react-native";
 import { AnimatedScaleFade } from "@/shared/components/AnimatedScaleFade";
-import { Card } from "@/shared/components/ui/card";
-import { Icon } from "@/shared/components/ui/icon";
+import { Badge } from "@/shared/components/ui/badge";
 import { Text } from "@/shared/components/ui/text";
 import { cn } from "@/shared/lib/utils";
+import { formatBRL } from "@/shared/utils/currency";
 import { DashboardResponseClient } from "../types/dashboard.types";
 
 interface MonthlyMetricsCardProps {
@@ -13,30 +12,58 @@ interface MonthlyMetricsCardProps {
 }
 
 export function MonthlyMetricsCard({ data }: MonthlyMetricsCardProps) {
+  const total = Math.max(data.totalCommitted, 0);
+  const paidRatio = total > 0 ? Math.min(Math.max(data.totalPaid / total, 0), 1) : 0;
+  const overdueRatio =
+    total > 0 ? Math.min(Math.max(data.totalOverdue / total, 0), 1 - paidRatio) : 0;
+  const paidPercent = total > 0 ? Math.round(paidRatio * 100) : 0;
+
   return (
     <AnimatedScaleFade>
-      <Card className="gap-3.5 rounded-3xl p-4">
-        {/* Cartão de Contraste Invertido (DESIGN.md §4.3) */}
-        <View className="rounded-2xl bg-primary p-4">
-          <Text className="font-sans-semibold text-xs uppercase tracking-wider text-primary-foreground/80">
-            Total Comprometido no Mês
-          </Text>
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.7}
-            className="mt-1 font-heading-extrabold text-3xl tracking-tight text-primary-foreground tabular-nums"
-          >
-            R$ {data.totalCommitted.toFixed(2)}
-          </Text>
+      <View className="gap-4 rounded-2xl border border-border bg-card p-5">
+        {/* Topo: Total comprometido e percentual quitado */}
+        <View className="flex-row items-start justify-between gap-3">
+          <View className="min-w-0 flex-1">
+            <Text variant="muted" className="font-sans-medium text-xs">
+              Total do mês
+            </Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.68}
+              className="mt-1 font-heading-extrabold text-[34px] leading-tight tracking-tight text-foreground tabular-nums"
+            >
+              {formatBRL(data.totalCommitted)}
+            </Text>
+          </View>
+
+          {total > 0 ? (
+            <Badge
+              variant={paidPercent === 100 ? "success" : "secondary"}
+              className="mt-1 px-2.5 py-1"
+            >
+              <Text className="tabular-nums">{paidPercent}% quitado</Text>
+            </Badge>
+          ) : null}
         </View>
 
-        <View className="flex-row items-center gap-2">
-          {/* Já Pago */}
-          <View className="flex-1 rounded-2xl border border-success/25 bg-success/10 px-2.5 py-2.5">
-            <View className="mb-1 flex-row items-center gap-1.5">
-              <Icon as={CheckCircle} size={14} className="text-success" />
-              <Text numberOfLines={1} className="font-sans-semibold text-xs text-success">
+        {/* Barra de progresso segmentada (pago / vencido / pendente) */}
+        <View className="h-2 w-full flex-row overflow-hidden rounded-full bg-secondary">
+          {paidRatio > 0 ? (
+            <View className="h-full bg-success" style={{ width: `${paidRatio * 100}%` }} />
+          ) : null}
+          {overdueRatio > 0 ? (
+            <View className="h-full bg-destructive" style={{ width: `${overdueRatio * 100}%` }} />
+          ) : null}
+        </View>
+
+        {/* Linha única de métricas com divisores hairline (sem cards aninhados) */}
+        <View className="flex-row items-center border-t border-border pt-3.5">
+          {/* Pago */}
+          <View className="min-w-0 flex-1 pr-2">
+            <View className="flex-row items-center gap-1.5">
+              <View className="h-2 w-2 rounded-full bg-success" />
+              <Text numberOfLines={1} variant="muted" className="font-sans-medium text-xs">
                 Pago
               </Text>
             </View>
@@ -44,17 +71,19 @@ export function MonthlyMetricsCard({ data }: MonthlyMetricsCardProps) {
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.7}
-              className="font-heading text-base text-success tabular-nums"
+              className="mt-1 font-heading text-[15px] text-success tabular-nums"
             >
-              R$ {data.totalPaid.toFixed(2)}
+              {formatBRL(data.totalPaid)}
             </Text>
           </View>
 
+          <View className="h-8 w-[1px] bg-border" />
+
           {/* Pendente */}
-          <View className="flex-1 rounded-2xl border border-warning/25 bg-warning/10 px-2.5 py-2.5">
-            <View className="mb-1 flex-row items-center gap-1.5">
-              <Icon as={Clock} size={14} className="text-warning" />
-              <Text numberOfLines={1} className="font-sans-semibold text-xs text-warning">
+          <View className="min-w-0 flex-1 px-2.5">
+            <View className="flex-row items-center gap-1.5">
+              <View className="h-2 w-2 rounded-full bg-warning" />
+              <Text numberOfLines={1} variant="muted" className="font-sans-medium text-xs">
                 Pendente
               </Text>
             </View>
@@ -62,36 +91,24 @@ export function MonthlyMetricsCard({ data }: MonthlyMetricsCardProps) {
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.7}
-              className="font-heading text-base text-warning tabular-nums"
+              className="mt-1 font-heading text-[15px] text-foreground tabular-nums"
             >
-              R$ {data.totalPending.toFixed(2)}
+              {formatBRL(data.totalPending)}
             </Text>
           </View>
 
-          {/* Em Atraso */}
-          <View
-            className={cn(
-              "flex-1 rounded-2xl border px-2.5 py-2.5",
-              data.totalOverdue > 0
-                ? "border-destructive/25 bg-destructive/10"
-                : "border-border bg-background/60",
-            )}
-          >
-            <View className="mb-1 flex-row items-center gap-1.5">
-              <Icon
-                as={Warning}
-                size={14}
-                className={data.totalOverdue > 0 ? "text-destructive" : "text-muted-foreground"}
-              />
-              <Text
-                numberOfLines={1}
+          <View className="h-8 w-[1px] bg-border" />
+
+          {/* Vencido */}
+          <View className="min-w-0 flex-1 pl-2.5">
+            <View className="flex-row items-center gap-1.5">
+              <View
                 className={cn(
-                  "text-xs",
-                  data.totalOverdue > 0
-                    ? "font-sans-semibold text-destructive"
-                    : "font-sans-medium text-muted-foreground",
+                  "h-2 w-2 rounded-full",
+                  data.totalOverdue > 0 ? "bg-destructive" : "bg-muted-foreground/40",
                 )}
-              >
+              />
+              <Text numberOfLines={1} variant="muted" className="font-sans-medium text-xs">
                 Vencido
               </Text>
             </View>
@@ -100,15 +117,15 @@ export function MonthlyMetricsCard({ data }: MonthlyMetricsCardProps) {
               adjustsFontSizeToFit
               minimumFontScale={0.7}
               className={cn(
-                "font-heading text-base tabular-nums",
-                data.totalOverdue > 0 ? "text-destructive" : "text-foreground",
+                "mt-1 font-heading text-[15px] tabular-nums",
+                data.totalOverdue > 0 ? "text-destructive" : "text-muted-foreground",
               )}
             >
-              R$ {data.totalOverdue.toFixed(2)}
+              {formatBRL(data.totalOverdue)}
             </Text>
           </View>
         </View>
-      </Card>
+      </View>
     </AnimatedScaleFade>
   );
 }

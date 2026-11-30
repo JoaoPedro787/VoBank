@@ -1,18 +1,17 @@
 import * as React from "react";
-import { FlatList, RefreshControl, View } from "react-native";
+import { FlatList, Pressable, RefreshControl, View } from "react-native";
 import { router } from "expo-router";
-import { WarningCircle, PencilSimple, Plus, Trash, Users } from "phosphor-react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { PencilSimple, Trash, Users, WarningCircle } from "phosphor-react-native";
 import { usePeople } from "@/people/hooks/use-people";
 import { Person } from "@/people/types/people.types";
+import { AnimatedScaleFade } from "@/shared/components/AnimatedScaleFade";
 import { DeleteConfirmationDialog } from "@/shared/components/DeleteConfirmationDialog";
 import { EmptyState } from "@/shared/components/EmptyState";
-import { HeaderSettingsMenu } from "@/shared/components/HeaderSettingsMenu";
+import { FloatingActionButton } from "@/shared/components/FloatingActionButton";
+import { ScreenHeader } from "@/shared/components/ScreenHeader";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/shared/components/ui/avatar";
-import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import { Card } from "@/shared/components/ui/card";
 import { Icon } from "@/shared/components/ui/icon";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Text } from "@/shared/components/ui/text";
@@ -21,7 +20,6 @@ import { useTheme } from "@/shared/hooks/useTheme";
 import { showToast } from "@/shared/utils/toast";
 
 export default function PeopleScreen() {
-  const insets = useSafeAreaInsets();
   const { isDark } = useTheme();
   const theme = THEME[isDark ? "dark" : "light"];
   const { people, isLoading, error, fetchPeople, deletePerson } = usePeople();
@@ -69,37 +67,17 @@ export default function PeopleScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      {/* Header */}
-      <View
-        className="border-b border-border bg-card px-6 pb-4"
-        style={{ paddingTop: Math.max(insets.top, 16) }}
-      >
-        <View className="flex-row items-center justify-between gap-2">
-          <View className="min-w-0 flex-1 pr-2">
-            <View className="flex-row items-center gap-2">
-              <Text variant="h2">Pessoas</Text>
-              <Badge variant="secondary">
-                <Text>{String(people.length)}</Text>
-              </Badge>
-            </View>
-            <Text variant="muted" className="mt-0.5 text-sm" numberOfLines={1}>
-              Perfis para dividir compras e faturas
-            </Text>
-          </View>
-
-          <View className="shrink-0 flex-row items-center gap-2">
-            <Button size="sm" onPress={handleOpenCreate}>
-              <Icon as={Plus} size={16} />
-              <Text>Nova</Text>
-            </Button>
-            <HeaderSettingsMenu testID="people-header-settings" />
-          </View>
-        </View>
-      </View>
+      {/* Header Leve */}
+      <ScreenHeader
+        title="Pessoas"
+        count={people.length}
+        subtitle="Perfis para dividir compras e faturas"
+        settingsTestID="people-header-settings"
+      />
 
       {/* Error state banner */}
       {error ? (
-        <Alert variant="destructive" icon={WarningCircle} className="m-4 items-center">
+        <Alert variant="destructive" icon={WarningCircle} className="mx-5 my-2 items-center">
           <View className="flex-row items-center justify-between gap-2">
             <AlertDescription className="flex-1 font-sans-medium">{error}</AlertDescription>
             <Button variant="ghost" size="sm" onPress={fetchPeople}>
@@ -111,18 +89,20 @@ export default function PeopleScreen() {
 
       {/* List */}
       {isLoading && people.length === 0 ? (
-        <View className="flex-1 gap-3 p-4">
-          <Skeleton className="h-20 w-full rounded-2xl" />
-          <Skeleton className="h-20 w-full rounded-2xl" />
-          <Skeleton className="h-20 w-full rounded-2xl" />
+        <View className="flex-1 gap-3 px-5 pt-2">
+          <Skeleton className="h-18 w-full rounded-2xl" />
+          <Skeleton className="h-18 w-full rounded-2xl" />
+          <Skeleton className="h-18 w-full rounded-2xl" />
         </View>
       ) : (
         <FlatList
           data={people}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{
-            padding: 16,
-            gap: 12,
+            paddingHorizontal: 20,
+            paddingTop: 4,
+            paddingBottom: 96,
+            gap: 10,
             flexGrow: people.length === 0 ? 1 : undefined,
           }}
           refreshControl={
@@ -143,58 +123,44 @@ export default function PeopleScreen() {
             />
           }
           renderItem={({ item }) => (
-            <Card animated className="flex-row items-center justify-between p-4">
-              <View className="min-w-0 flex-1 flex-row items-center gap-3.5 pr-2">
-                <Avatar alt={item.name} className="h-12 w-12 shrink-0 border-border">
-                  <AvatarFallback style={{ backgroundColor: item.color }}>
-                    <Text className="font-heading text-lg text-white">
-                      {(item.name[0] || "P").toUpperCase()}
-                    </Text>
-                  </AvatarFallback>
-                </Avatar>
+            <AnimatedScaleFade duration={180}>
+              <View className="flex-row items-center justify-between rounded-2xl border border-border bg-card px-4 py-3.5">
+                <View className="min-w-0 flex-1 flex-row items-center gap-3.5 pr-2">
+                  <Avatar alt={item.name} className="h-11 w-11 shrink-0 border-0">
+                    <AvatarFallback style={{ backgroundColor: item.color }}>
+                      <Text className="font-heading text-base text-white">
+                        {(item.name[0] || "P").toUpperCase()}
+                      </Text>
+                    </AvatarFallback>
+                  </Avatar>
 
-                <View className="min-w-0 flex-1">
-                  <Text
-                    className="font-sans-bold text-base text-foreground"
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.8}
-                  >
-                    {item.name}
-                  </Text>
-                  <View className="mt-0.5 flex-row items-center gap-1.5">
-                    <View
-                      className="h-2 w-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: item.color }}
-                    />
-                    <Text numberOfLines={1} variant="muted" className="font-sans-medium text-xs">
-                      {item.color.toUpperCase()}
+                  <View className="min-w-0 flex-1">
+                    <Text className="font-sans-bold text-[15px] text-foreground" numberOfLines={1}>
+                      {item.name}
                     </Text>
                   </View>
                 </View>
-              </View>
 
-              <View className="shrink-0 flex-row items-center gap-1.5">
-                <Button
-                  variant="secondary"
-                  size="icon"
-                  onPress={() => handleOpenEdit(item)}
-                  className="h-9 w-9 bg-background/70"
-                  accessibilityLabel="Editar pessoa"
-                >
-                  <Icon as={PencilSimple} size={16} className="text-primary" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onPress={() => handleDelete(item)}
-                  className="h-9 w-9 bg-destructive/10"
-                  accessibilityLabel="Excluir pessoa"
-                >
-                  <Icon as={Trash} size={16} className="text-destructive" />
-                </Button>
+                <View className="shrink-0 flex-row items-center gap-1.5">
+                  <Pressable
+                    onPress={() => handleOpenEdit(item)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Editar pessoa"
+                    className="h-10 w-10 items-center justify-center rounded-full bg-secondary active:scale-95 active:opacity-80"
+                  >
+                    <Icon as={PencilSimple} size={16} className="text-foreground" />
+                  </Pressable>
+                  <Pressable
+                    onPress={() => handleDelete(item)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Excluir pessoa"
+                    className="h-10 w-10 items-center justify-center rounded-full bg-destructive/10 active:scale-95 active:opacity-80"
+                  >
+                    <Icon as={Trash} size={16} className="text-destructive" />
+                  </Pressable>
+                </View>
               </View>
-            </Card>
+            </AnimatedScaleFade>
           )}
         />
       )}
@@ -208,6 +174,13 @@ export default function PeopleScreen() {
         itemName={personToDelete?.name}
         description={`Tem certeza que deseja remover ${personToDelete?.name ?? ""}? Esta ação não pode ser desfeita e removerá os vínculos associados.`}
         confirmLabel="Excluir"
+      />
+
+      <FloatingActionButton
+        label="Pessoa"
+        accessibilityLabel="Nova Pessoa"
+        testID="people-fab-new"
+        onPress={handleOpenCreate}
       />
     </View>
   );

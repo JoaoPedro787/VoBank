@@ -191,10 +191,8 @@ describe("Credit Cards Toast Integration (TDD & Unit)", () => {
       const renderedCard = flatList.props.renderItem({ item: mockCards[0] });
 
       const cardContainer = renderedCard.props.children;
-      const cardHeader = cardContainer.props.children[1];
-      const actionsContainer = cardHeader.props.children[1];
-      const buttonsGroup = actionsContainer.props.children[1];
-      const trashPressable = buttonsGroup.props.children[1];
+      const actionsRow = cardContainer.props.children[1];
+      const trashPressable = actionsRow.props.children[1];
 
       trashPressable.props.onPress();
 

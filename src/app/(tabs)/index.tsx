@@ -2,15 +2,13 @@ import * as React from "react";
 import { FlatList, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import {
-  WarningCircle,
-  Warning,
   CheckCircle,
   Clock,
-  Plus,
   ShoppingBag,
   Users,
+  Warning,
+  WarningCircle,
 } from "phosphor-react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/auth/hooks/use-auth";
 import { MonthSelector } from "@/dashboard/components/MonthSelector";
 import { MonthlyMetricsCard } from "@/dashboard/components/MonthlyMetricsCard";
@@ -20,17 +18,18 @@ import { DashboardSplitItemClient } from "@/dashboard/types/dashboard.types";
 import { AnimatedScaleFade } from "@/shared/components/AnimatedScaleFade";
 import { ConfirmationDialog } from "@/shared/components/ConfirmationDialog";
 import { EmptyState } from "@/shared/components/EmptyState";
-import { HeaderSettingsMenu } from "@/shared/components/HeaderSettingsMenu";
+import { FloatingActionButton } from "@/shared/components/FloatingActionButton";
+import { ScreenHeader } from "@/shared/components/ScreenHeader";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Icon } from "@/shared/components/ui/icon";
-import { Separator } from "@/shared/components/ui/separator";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Text } from "@/shared/components/ui/text";
 import { THEME } from "@/shared/constants/colors";
 import { useTheme } from "@/shared/hooks/useTheme";
 import { cn } from "@/shared/lib/utils";
+import { formatBRL } from "@/shared/utils/currency";
 import { hapticFeedback } from "@/shared/utils/haptics";
 import { showToast } from "@/shared/utils/toast";
 
@@ -41,7 +40,6 @@ type DashboardSplitRow = DashboardSplitItemClient & {
 };
 
 export default function HomeScreen() {
-  const insets = useSafeAreaInsets();
   const { isDark } = useTheme();
   const theme = THEME[isDark ? "dark" : "light"];
   const { user } = useAuth();
@@ -144,35 +142,21 @@ export default function HomeScreen() {
     }));
   }, [data, selectedPersonId]);
 
+  const firstName = user?.name?.trim().split(/\s+/)[0];
+  const headerTitle = firstName ? `Olá, ${firstName}` : "VóBank";
+
   return (
     <View className="flex-1 bg-background">
-      {/* Header Fixo */}
-      <View
-        className="border-b border-border bg-card px-6 pb-4"
-        style={{ paddingTop: Math.max(insets.top, 16) }}
-      >
-        <View className="flex-row items-center justify-between gap-2">
-          <View className="min-w-0 flex-1 pr-2">
-            <Text variant="muted" className="font-sans-medium text-sm" numberOfLines={1}>
-              Olá, {user?.name || "Usuário"}
-            </Text>
-            <Text variant="h2">Dashboard</Text>
-          </View>
-
-          <View className="shrink-0 flex-row items-center gap-2">
-            <Button size="sm" onPress={() => router.push("/(modals)/purchase")}>
-              <Icon as={Plus} size={16} />
-              <Text>Nova Compra</Text>
-            </Button>
-
-            <HeaderSettingsMenu testID="home-header-settings" />
-          </View>
-        </View>
-      </View>
+      {/* Header Leve */}
+      <ScreenHeader
+        title={headerTitle}
+        subtitle="Resumo de faturas e acertos"
+        settingsTestID="home-header-settings"
+      />
 
       {/* Erro */}
       {error ? (
-        <Alert variant="destructive" icon={WarningCircle} className="m-4 items-center">
+        <Alert variant="destructive" icon={WarningCircle} className="mx-5 my-2 items-center">
           <View className="flex-row items-center justify-between gap-2">
             <AlertDescription className="flex-1 font-sans-medium">{error}</AlertDescription>
             <Button variant="ghost" size="sm" onPress={() => fetchDashboard(month, year)}>
@@ -184,23 +168,25 @@ export default function HomeScreen() {
 
       {/* Conteúdo Principal */}
       {isLoading && !data ? (
-        <View className="flex-1 gap-4 p-4">
-          <Skeleton className="h-14 w-full rounded-2xl" />
-          <Skeleton className="h-44 w-full rounded-3xl" />
+        <View className="flex-1 gap-4 px-5 pt-2">
+          <Skeleton className="h-12 w-full rounded-full" />
+          <Skeleton className="h-44 w-full rounded-2xl" />
           <View className="flex-row gap-3">
-            <Skeleton className="h-28 w-32 rounded-2xl" />
-            <Skeleton className="h-28 w-56 rounded-2xl" />
+            <Skeleton className="h-28 w-36 rounded-2xl" />
+            <Skeleton className="h-28 w-48 rounded-2xl" />
           </View>
-          <Skeleton className="h-24 w-full rounded-2xl" />
-          <Skeleton className="h-24 w-full rounded-2xl" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
         </View>
       ) : (
         <FlatList
           data={activeSplits}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{
-            padding: 16,
-            gap: 12,
+            paddingHorizontal: 20,
+            paddingTop: 4,
+            paddingBottom: 96,
+            gap: 10,
             flexGrow: 1,
           }}
           refreshControl={
@@ -212,7 +198,7 @@ export default function HomeScreen() {
             />
           }
           ListHeaderComponent={
-            <View className="mb-3 gap-5">
+            <View className="mb-2 gap-5">
               {/* Seletor Mensal */}
               <MonthSelector
                 month={month}
@@ -229,15 +215,15 @@ export default function HomeScreen() {
               {data && data.byPerson.length > 0 ? (
                 <View className="gap-2.5">
                   <View className="flex-row items-center justify-between">
-                    <Text variant="h4" className="text-sm">
-                      Resumo por Pessoa
+                    <Text variant="h4" className="text-base">
+                      Por pessoa
                     </Text>
                     {selectedPersonId !== "all" ? (
                       <Pressable
                         onPress={() => setSelectedPersonId("all")}
-                        className="active:opacity-60"
+                        className="rounded-full px-2 py-1 active:opacity-60"
                       >
-                        <Text className="font-sans-semibold text-xs text-primary">Ver Todos</Text>
+                        <Text className="font-sans-semibold text-xs text-primary">Ver todos</Text>
                       </Pressable>
                     ) : null}
                   </View>
@@ -245,41 +231,48 @@ export default function HomeScreen() {
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ gap: 10, paddingVertical: 4 }}
+                    contentContainerStyle={{ gap: 10, paddingVertical: 2 }}
                   >
-                    {/* Botão "Todos" */}
+                    {/* Card "Todos" */}
                     <Pressable
                       onPress={() => setSelectedPersonId("all")}
                       className={cn(
-                        "h-auto w-32 justify-between rounded-2xl border p-3.5 active:scale-[0.98] active:opacity-80",
+                        "w-36 justify-between gap-3 rounded-2xl border p-3.5 active:scale-[0.98] active:opacity-85",
                         selectedPersonId === "all"
-                          ? "border-primary bg-accent/50"
+                          ? "border-primary bg-accent/60"
                           : "border-border bg-card",
                       )}
                     >
-                      <View className="flex-row items-center gap-1.5">
-                        <Icon
-                          as={Users}
-                          size={14}
-                          className={
-                            selectedPersonId === "all" ? "text-primary" : "text-muted-foreground"
-                          }
-                        />
+                      <View className="flex-row items-center gap-2">
+                        <View className="h-8 w-8 items-center justify-center rounded-full bg-secondary">
+                          <Icon
+                            as={Users}
+                            size={15}
+                            className={
+                              selectedPersonId === "all" ? "text-primary" : "text-muted-foreground"
+                            }
+                          />
+                        </View>
                         <Text
                           className={cn(
-                            "font-sans-bold text-xs",
+                            "font-sans-bold text-sm",
                             selectedPersonId === "all" ? "text-primary" : "text-foreground",
                           )}
                         >
                           Geral
                         </Text>
                       </View>
-                      <View className="mt-3">
-                        <Text variant="muted" className="font-sans-medium text-[10px]">
-                          Total
+                      <View>
+                        <Text variant="muted" className="font-sans-medium text-[11px]">
+                          Total do mês
                         </Text>
-                        <Text className="font-heading text-sm tracking-tight text-foreground tabular-nums">
-                          R$ {data.totalCommitted.toFixed(2)}
+                        <Text
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.7}
+                          className="mt-0.5 font-heading text-base tracking-tight text-foreground tabular-nums"
+                        >
+                          {formatBRL(data.totalCommitted)}
                         </Text>
                       </View>
                     </Pressable>
@@ -300,13 +293,11 @@ export default function HomeScreen() {
                 </View>
               ) : null}
 
-              <Separator />
-
               {/* Título da Lista de Parcelas */}
-              <View className="flex-row items-center justify-between">
-                <Text variant="h4" className="text-sm">
+              <View className="flex-row items-center justify-between pt-1">
+                <Text variant="h4" className="text-base">
                   {selectedPersonId === "all"
-                    ? "Compromissos do Mês"
+                    ? "Compromissos do mês"
                     : `Parcelas de ${
                         data?.byPerson.find(
                           (p) =>
@@ -314,8 +305,10 @@ export default function HomeScreen() {
                             p.personId === selectedPersonId,
                         )?.name || ""
                       }`}
-                  {` (${activeSplits.length})`}
                 </Text>
+                <Badge variant="secondary" className="px-2 py-0.5">
+                  <Text className="tabular-nums">{String(activeSplits.length)}</Text>
+                </Badge>
               </View>
             </View>
           }
@@ -343,47 +336,52 @@ export default function HomeScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`${item.purchaseDescription}, ${item.isPaid ? "Pago" : item.isOverdue ? "Vencido" : "Pendente"}. Toque para alterar o status`}
                   testID={`dashboard-split-card-${item.id}`}
-                  className="gap-3 rounded-2xl border border-border bg-card p-4 active:scale-[0.99] active:opacity-90"
+                  className="gap-2.5 rounded-2xl border border-border bg-card px-4 py-3.5 active:scale-[0.99] active:opacity-90"
                 >
-                  <View className="flex-row items-start justify-between">
-                    <View className="flex-1 pr-2">
-                      <View className="flex-row items-center gap-2">
+                  <View className="flex-row items-start justify-between gap-3">
+                    <View className="min-w-0 flex-1 flex-row items-center gap-3">
+                      <View
+                        className="h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                        style={{ backgroundColor: item.personColor }}
+                      >
+                        <Text className="font-heading text-xs text-white">
+                          {(item.personName[0] || "P").toUpperCase()}
+                        </Text>
+                      </View>
+
+                      <View className="min-w-0 flex-1">
                         <Text
                           numberOfLines={1}
-                          className="flex-1 font-sans-bold text-base text-foreground"
+                          className="font-sans-bold text-[15px] text-foreground"
                         >
                           {item.purchaseDescription}
                         </Text>
-                        <Badge variant="secondary">
-                          <Text>
-                            Parc. {item.installmentNumber}/{item.totalInstallments}
-                          </Text>
-                        </Badge>
-                      </View>
-
-                      <View className="mt-1 flex-row items-center gap-1.5">
-                        <View
-                          className="h-2 w-2 rounded-full"
-                          style={{ backgroundColor: item.personColor }}
-                        />
-                        <Text variant="muted" className="text-xs">
+                        <Text variant="muted" className="mt-0.5 text-xs" numberOfLines={1}>
                           {item.personName}
                           {item.creditCardName ? ` • ${item.creditCardName}` : ""}
                         </Text>
                       </View>
                     </View>
 
-                    <Text className="font-heading text-base tracking-tight text-foreground tabular-nums">
-                      R$ {item.amount.toFixed(2)}
-                    </Text>
+                    <View className="shrink-0 items-end">
+                      <Text className="font-heading text-[15px] tracking-tight text-foreground tabular-nums">
+                        {formatBRL(item.amount)}
+                      </Text>
+                      <Text
+                        variant="muted"
+                        className="mt-0.5 font-sans-medium text-[11px] tabular-nums"
+                      >
+                        {item.installmentNumber}/{item.totalInstallments}
+                      </Text>
+                    </View>
                   </View>
 
-                  <Separator />
+                  <View className="h-[1px] bg-border/60" />
 
                   {/* Linha de status e ação */}
                   <View className="flex-row items-center justify-between">
                     <Text variant="muted" className="text-xs tabular-nums">
-                      Vencimento: {dueDateFormatted}
+                      Vencimento {dueDateFormatted}
                     </Text>
 
                     <Pressable
@@ -426,12 +424,19 @@ export default function HomeScreen() {
         title={pendingToggleSplit?.isPaid ? "Reabrir parcela" : "Confirmar pagamento"}
         description={
           pendingToggleSplit
-            ? `Deseja marcar "${pendingToggleSplit.purchaseDescription}" (${pendingToggleSplit.personName} • Parc. ${pendingToggleSplit.installmentNumber}/${pendingToggleSplit.totalInstallments} — R$ ${pendingToggleSplit.amount.toFixed(2).replace(".", ",")}) como ${pendingToggleSplit.isPaid ? "pendente" : "paga"}?`
+            ? `Deseja marcar "${pendingToggleSplit.purchaseDescription}" (${pendingToggleSplit.personName} • Parc. ${pendingToggleSplit.installmentNumber}/${pendingToggleSplit.totalInstallments} — ${formatBRL(pendingToggleSplit.amount)}) como ${pendingToggleSplit.isPaid ? "pendente" : "paga"}?`
             : undefined
         }
         confirmLabel={pendingToggleSplit?.isPaid ? "Reabrir" : "Pagar"}
         confirmVariant={pendingToggleSplit?.isPaid ? "default" : "success"}
         testID="dashboard-toggle-confirmation-dialog"
+      />
+
+      <FloatingActionButton
+        label="Compra"
+        accessibilityLabel="Nova Compra"
+        testID="home-fab-new-purchase"
+        onPress={() => router.push("/(modals)/purchase")}
       />
     </View>
   );

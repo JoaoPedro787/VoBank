@@ -1,5 +1,5 @@
 import * as React from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { WarningCircle } from "phosphor-react-native";
 import { AuthScreenContainer } from "@/auth/components/AuthScreenContainer";
@@ -8,14 +8,6 @@ import { FormField } from "@/shared/components/FormField";
 import { Logo } from "@/shared/components/Logo";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import { Button } from "@/shared/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
 import { Text } from "@/shared/components/ui/text";
 
 export default function LoginScreen() {
@@ -28,7 +20,6 @@ export default function LoginScreen() {
   const handleLogin = async () => {
     setErrorMessage(null);
 
-    // TODO: Adicionar validação no frontend (ex: formato de e-mail, tamanho mínimo de senha) para evitar requisições desnecessárias na API
     if (!email.trim()) {
       setErrorMessage("Por favor, insira o seu e-mail.");
       return;
@@ -52,25 +43,22 @@ export default function LoginScreen() {
 
   return (
     <AuthScreenContainer>
-      <View className="mb-8 items-center">
-        <Logo className="mb-3.5" />
-        <Text variant="h1" className="text-center">
-          VóBank
-        </Text>
-        <Text variant="muted" className="mt-1 text-center text-sm">
-          Gerencie suas contas, cartões e divisões com facilidade
-        </Text>
-      </View>
+      <View className="w-full gap-8">
+        {/* Marca e título direto sobre o fundo */}
+        <View className="gap-3">
+          <Logo />
+          <View className="mt-1 gap-1.5">
+            <Text variant="h1" className="text-[32px] leading-tight">
+              Entrar no VóBank
+            </Text>
+            <Text variant="muted" className="text-[15px] leading-relaxed">
+              Acompanhe faturas, cartões compartilhados e quem já quitou no mês.
+            </Text>
+          </View>
+        </View>
 
-      <Card className="w-full">
-        <CardHeader>
-          <CardTitle>Entrar na conta</CardTitle>
-          <CardDescription>
-            Informe seu e-mail e senha cadastrados para acessar o sistema.
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className="gap-4">
+        {/* Formulário limpo sem card externo */}
+        <View className="gap-4">
           {errorMessage ? (
             <Alert variant="destructive" icon={WarningCircle}>
               <AlertDescription className="font-sans-medium text-sm">
@@ -85,6 +73,7 @@ export default function LoginScreen() {
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
+            className="bg-card"
             value={email}
             onChangeText={(text) => {
               setEmail(text);
@@ -94,30 +83,35 @@ export default function LoginScreen() {
 
           <FormField
             label="Senha"
-            placeholder="Sua senha secreta"
+            placeholder="Sua senha"
             showPasswordToggle
+            className="bg-card"
             value={password}
             onChangeText={(text) => {
               setPassword(text);
               if (errorMessage) setErrorMessage(null);
             }}
           />
-        </CardContent>
+        </View>
 
-        <CardFooter className="flex-col gap-3 pt-2">
-          <Button className="w-full" loading={isSubmitting} onPress={handleLogin}>
+        {/* Ações */}
+        <View className="gap-4">
+          <Button size="lg" className="w-full" loading={isSubmitting} onPress={handleLogin}>
             <Text>Entrar</Text>
           </Button>
 
-          <Button
-            variant="ghost"
-            className="w-full"
+          <Pressable
             onPress={() => router.push("/(auth)/register")}
+            accessibilityRole="button"
+            className="items-center py-2 active:opacity-70"
           >
-            <Text>Não tem uma conta? Cadastre-se</Text>
-          </Button>
-        </CardFooter>
-      </Card>
+            <Text variant="muted" className="text-sm">
+              Não tem uma conta?{" "}
+              <Text className="font-sans-semibold text-sm text-primary">Cadastre-se</Text>
+            </Text>
+          </Pressable>
+        </View>
+      </View>
     </AuthScreenContainer>
   );
 }
