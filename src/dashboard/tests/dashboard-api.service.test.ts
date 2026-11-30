@@ -1,3 +1,4 @@
+import { clearApiEtagCache, configureApiAuth, resetApiAuth } from "@/shared/lib/api-client";
 import { dashboardApiService } from "../services/dashboard-api.service";
 
 describe("dashboardApiService", () => {
@@ -5,10 +6,14 @@ describe("dashboardApiService", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    clearApiEtagCache();
+    configureApiAuth({ getToken: () => "fake-token" });
   });
 
   afterEach(() => {
     global.fetch = originalFetch;
+    clearApiEtagCache();
+    resetApiAuth();
   });
 
   it("should get dashboard summary successfully without query params", async () => {
@@ -25,15 +30,17 @@ describe("dashboardApiService", () => {
 
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
+      status: 200,
+      headers: new Headers(),
       json: async () => mockSummary,
-    } as Response);
+    } as unknown as Response);
 
-    const result = await dashboardApiService.getSummary("fake-token");
+    const result = await dashboardApiService.getSummary();
     expect(result).toEqual(mockSummary);
     expect(global.fetch).toHaveBeenCalledWith(
       expect.stringContaining("/api/dashboard"),
       expect.objectContaining({
-        headers: { Authorization: "Bearer fake-token" },
+        headers: expect.objectContaining({ Authorization: "Bearer fake-token" }),
       }),
     );
   });
@@ -52,15 +59,17 @@ describe("dashboardApiService", () => {
 
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
+      status: 200,
+      headers: new Headers(),
       json: async () => mockSummary,
-    } as Response);
+    } as unknown as Response);
 
-    const result = await dashboardApiService.getSummary("fake-token", 11, 2026);
+    const result = await dashboardApiService.getSummary(11, 2026);
     expect(result).toEqual(mockSummary);
     expect(global.fetch).toHaveBeenCalledWith(
       expect.stringContaining("/api/dashboard?month=11&year=2026"),
       expect.objectContaining({
-        headers: { Authorization: "Bearer fake-token" },
+        headers: expect.objectContaining({ Authorization: "Bearer fake-token" }),
       }),
     );
   });
@@ -68,10 +77,12 @@ describe("dashboardApiService", () => {
   it("should throw error when API returns failure", async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: false,
+      status: 400,
+      headers: new Headers(),
       json: async () => ({ error: "Erro ao carregar dados do dashboard" }),
-    } as Response);
+    } as unknown as Response);
 
-    await expect(dashboardApiService.getSummary("fake-token")).rejects.toThrow(
+    await expect(dashboardApiService.getSummary()).rejects.toThrow(
       "Erro ao carregar dados do dashboard",
     );
   });

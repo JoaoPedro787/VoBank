@@ -1,26 +1,20 @@
-import { getBaseApiUrl } from "@/shared/lib/api-config";
+import { apiClient } from "@/shared/lib/api-client";
 import { DashboardResponseClient } from "../types/dashboard.types";
 
 export const dashboardApiService = {
-  async getSummary(token: string, month?: number, year?: number): Promise<DashboardResponseClient> {
-    const baseUrl = getBaseApiUrl();
+  async getSummary(
+    month?: number,
+    year?: number,
+    signal?: AbortSignal,
+  ): Promise<DashboardResponseClient> {
     const params = new URLSearchParams();
     if (month) params.append("month", String(month));
     if (year) params.append("year", String(year));
 
     const queryString = params.toString() ? `?${params.toString()}` : "";
-    const response = await fetch(`${baseUrl}/api/dashboard${queryString}`, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+    return apiClient.get<DashboardResponseClient>(`/api/dashboard${queryString}`, {
+      signal,
+      fallbackErrorMessage: "Erro ao carregar dados do dashboard",
     });
-
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.error || "Erro ao carregar dados do dashboard");
-    }
-
-    return result as DashboardResponseClient;
   },
 };

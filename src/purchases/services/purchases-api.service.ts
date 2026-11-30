@@ -1,4 +1,4 @@
-import { getBaseApiUrl } from "@/shared/lib/api-config";
+import { apiClient } from "@/shared/lib/api-client";
 import {
   PurchaseClient,
   CreatePurchaseData,
@@ -8,8 +8,7 @@ import {
 } from "../types/purchases.types";
 
 export const purchasesApiService = {
-  async list(token: string, filters?: ListPurchasesFilters): Promise<PurchaseClient[]> {
-    const baseUrl = getBaseApiUrl();
+  async list(filters?: ListPurchasesFilters, signal?: AbortSignal): Promise<PurchaseClient[]> {
     const queryParams = new URLSearchParams();
     if (filters?.month !== undefined) queryParams.append("month", String(filters.month));
     if (filters?.year !== undefined) queryParams.append("year", String(filters.year));
@@ -18,112 +17,45 @@ export const purchasesApiService = {
     if (filters?.search) queryParams.append("search", filters.search);
 
     const queryString = queryParams.toString();
-    const url = `${baseUrl}/api/purchases${queryString ? `?${queryString}` : ""}`;
-    const response = await fetch(url, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+    const path = `/api/purchases${queryString ? `?${queryString}` : ""}`;
+    return apiClient.get<PurchaseClient[]>(path, {
+      signal,
+      fallbackErrorMessage: "Erro ao carregar compras",
     });
-
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.error || "Erro ao carregar compras");
-    }
-
-    return result as PurchaseClient[];
   },
 
-  async get(token: string, id: string): Promise<PurchaseClient> {
-    const baseUrl = getBaseApiUrl();
-    const response = await fetch(`${baseUrl}/api/purchases/${id}`, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+  async get(id: string, signal?: AbortSignal): Promise<PurchaseClient> {
+    return apiClient.get<PurchaseClient>(`/api/purchases/${id}`, {
+      signal,
+      fallbackErrorMessage: "Erro ao carregar detalhes da compra",
     });
-
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.error || "Erro ao carregar detalhes da compra");
-    }
-
-    return result as PurchaseClient;
   },
 
-  async create(token: string, data: CreatePurchaseData): Promise<PurchaseClient> {
-    const baseUrl = getBaseApiUrl();
-    const response = await fetch(`${baseUrl}/api/purchases`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
+  async create(data: CreatePurchaseData): Promise<PurchaseClient> {
+    return apiClient.post<PurchaseClient>("/api/purchases", data, {
+      fallbackErrorMessage: "Erro ao registrar compra",
     });
-
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.error || "Erro ao registrar compra");
-    }
-
-    return result as PurchaseClient;
   },
 
-  async update(token: string, id: string, data: UpdatePurchaseData): Promise<PurchaseClient> {
-    const baseUrl = getBaseApiUrl();
-    const response = await fetch(`${baseUrl}/api/purchases/${id}`, {
-      method: "PUT",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
+  async update(id: string, data: UpdatePurchaseData): Promise<PurchaseClient> {
+    return apiClient.put<PurchaseClient>(`/api/purchases/${id}`, data, {
+      fallbackErrorMessage: "Erro ao atualizar compra",
     });
-
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.error || "Erro ao atualizar compra");
-    }
-
-    return result as PurchaseClient;
   },
 
-  async delete(token: string, id: string): Promise<void> {
-    const baseUrl = getBaseApiUrl();
-    const response = await fetch(`${baseUrl}/api/purchases/${id}`, {
-      method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+  async delete(id: string): Promise<void> {
+    await apiClient.delete(`/api/purchases/${id}`, {
+      fallbackErrorMessage: "Erro ao excluir compra",
     });
-
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.error || "Erro ao excluir compra");
-    }
   },
 
-  async toggleSplitPaid(
-    token: string,
-    splitId: string,
-    isPaid: boolean,
-  ): Promise<InstallmentSplitClient> {
-    const baseUrl = getBaseApiUrl();
-    const response = await fetch(`${baseUrl}/api/installments/${splitId}/toggle-paid`, {
-      method: "PATCH",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
+  async toggleSplitPaid(splitId: string, isPaid: boolean): Promise<InstallmentSplitClient> {
+    return apiClient.patch<InstallmentSplitClient>(
+      `/api/installments/${splitId}/toggle-paid`,
+      { isPaid },
+      {
+        fallbackErrorMessage: "Erro ao atualizar pagamento da parcela",
       },
-      body: JSON.stringify({ isPaid }),
-    });
-
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.error || "Erro ao atualizar pagamento da parcela");
-    }
-
-    return result as InstallmentSplitClient;
+    );
   },
 };
