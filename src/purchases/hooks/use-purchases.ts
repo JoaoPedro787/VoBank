@@ -1,123 +1,176 @@
 import * as React from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/auth/hooks/use-auth";
+import { notificationService } from "@/notifications/services/notification.service";
+import { queryKeys } from "@/shared/lib/query-keys";
 import { purchasesApiService } from "../services/purchases-api.service";
 import {
-  PurchaseClient,
   CreatePurchaseData,
-  UpdatePurchaseData,
   InstallmentSplitClient,
   ListPurchasesFilters,
+  PurchaseClient,
+  UpdatePurchaseData,
 } from "../types/purchases.types";
-import { notificationService } from "@/notifications/services/notification.service";
 
-export function usePurchases(initialFilters?: ListPurchasesFilters) {
+const EMPTY_PURCHASES: PurchaseClient[] = [];
+
+interface UsePurchasesOptions {
+  enabled?: boolean;
+}
+
+export function usePurchases(initialFilters?: ListPurchasesFilters, options?: UsePurchasesOptions) {
   const { token } = useAuth();
-  const [purchases, setPurchases] = React.useState<PurchaseClient[]>([]);
-  const [isLoading, setIsLoading] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
+  const queryClient = useQueryClient();
   const [filters, setFilters] = React.useState<ListPurchasesFilters | undefined>(initialFilters);
 
-  const fetchPurchases = React.useCallback(
-    async (overrideFilters?: ListPurchasesFilters) => {
-      if (!token) return;
-      setIsLoading(true);
-      setError(null);
-      try {
-        const activeFilters = overrideFilters !== undefined ? overrideFilters : filters;
-        const data = await purchasesApiService.list(token, activeFilters);
-        setPurchases(data);
-      } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : "Erro ao carregar compras";
-        setError(message);
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    [token, filters],
-  );
+  const isQueryEnabled = Boolean(token) && (options?.enabled ?? true);
 
-  React.useEffect(() => {
-    fetchPurchases();
-  }, [fetchPurchases]);
+  const purchasesQuery = useQuery({
+    queryKey: queryKeys.purchases.list(filters),
+    queryFn: ({ signal }) => purchasesApiService.list(filters, signal),
+    enabled: isQueryEnabled,
+  });
 
-  const createPurchase = React.useCallback(
-    async (data: CreatePurchaseData): Promise<PurchaseClient> => {
-      // TODO: Extrair abstração para verificação de autenticação e tratamento de erros repetidos nos hooks
-      if (!token) throw new Error("Usuário não autenticado");
-      setError(null);
-      const created = await purchasesApiService.create(token, data);
-      setPurchases((prev) => [created, ...prev]);
+  const createMutation = useMutation({
+    mutationFn: (data: CreatePurchaseData) => purchasesApiService.create(data),
+    onSuccess: async (created) => {
+      queryClient.setQueryData<PurchaseClient[]>(queryKeys.purchases.list({}), (prev = []) => [
+        created,
+        ...prev,
+      ]);
 
-      // Agendar notificações locais para parcelas/splits pendentes
       await notificationService.schedulePurchaseNotifications(created);
 
-      return created;
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.purchases.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all }),
+      ]);
     },
-    [token],
-  );
+  });
 
-  const updatePurchase = React.useCallback(
-    async (id: string, data: UpdatePurchaseData): Promise<PurchaseClient> => {
-      if (!token) throw new Error("Usuário não autenticado");
-      setError(null);
-      const updated = await purchasesApiService.update(token, id, data);
-      setPurchases((prev) => prev.map((p) => (p.id === id ? updated : p)));
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: UpdatePurchaseData }) =>
+      purchasesApiService.update(id, data),
+    onSuccess: async (updated, { id }) => {
+      queryClient.setQueriesData<PurchaseClient[] | PurchaseClient>(
+        { queryKey: queryKeys.purchases.all },
+        (prev) => {
+          if (Array.isArray(prev)) {
+            return prev.map((p) => (p.id === id ? updated : p));
+          }
+          return prev;
+        },
+      );
 
-      // Reagendar notificações para parcelas atualizadas
       await notificationService.schedulePurchaseNotifications(updated);
 
-      return updated;
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.purchases.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all }),
+      ]);
     },
-    [token],
-  );
+  });
 
-  const deletePurchase = React.useCallback(
-    async (id: string): Promise<void> => {
-      if (!token) throw new Error("Usuário não autenticado");
-      setError(null);
-      await purchasesApiService.delete(token, id);
-      setPurchases((prev) => prev.filter((p) => p.id !== id));
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => purchasesApiService.delete(id),
+    onSuccess: async (_result, id) => {
+      queryClient.setQueriesData<PurchaseClient[] | PurchaseClient>(
+        { queryKey: queryKeys.purchases.all },
+        (prev) => {
+          if (Array.isArray(prev)) {
+            return prev.filter((p) => p.id !== id);
+          }
+          return prev;
+        },
+      );
+
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.purchases.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all }),
+      ]);
     },
-    [token],
-  );
+  });
 
-  const toggleSplitPaid = React.useCallback(
-    async (splitId: string, isPaid: boolean): Promise<InstallmentSplitClient> => {
-      if (!token) throw new Error("Usuário não autenticado");
-      setError(null);
-      const updatedSplit = await purchasesApiService.toggleSplitPaid(token, splitId, isPaid);
-
-      setPurchases((prevPurchases) =>
-        prevPurchases.map((purchase) => ({
-          ...purchase,
-          installments: purchase.installments.map((inst) => ({
-            ...inst,
-            splits: inst.splits.map((split) =>
-              split.id === splitId
-                ? {
-                    ...split,
-                    isPaid: updatedSplit.isPaid,
-                    paidAt: updatedSplit.paidAt,
-                  }
-                : split,
-            ),
-          })),
-        })),
+  const toggleSplitMutation = useMutation({
+    mutationFn: ({ splitId, isPaid }: { splitId: string; isPaid: boolean }) =>
+      purchasesApiService.toggleSplitPaid(splitId, isPaid),
+    onSuccess: async (updatedSplit, { splitId }) => {
+      queryClient.setQueriesData<PurchaseClient[] | PurchaseClient>(
+        { queryKey: queryKeys.purchases.all },
+        (prev) => {
+          if (!Array.isArray(prev)) return prev;
+          return prev.map((purchase) => ({
+            ...purchase,
+            installments: purchase.installments.map((inst) => ({
+              ...inst,
+              splits: inst.splits.map((split) =>
+                split.id === splitId
+                  ? {
+                      ...split,
+                      isPaid: updatedSplit.isPaid,
+                      paidAt: updatedSplit.paidAt,
+                    }
+                  : split,
+              ),
+            })),
+          }));
+        },
       );
 
       if (updatedSplit.isPaid) {
         await notificationService.cancelSplitNotifications(splitId);
       }
 
-      return updatedSplit;
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.purchases.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all }),
+      ]);
     },
-    [token],
+  });
+
+  const fetchPurchases = React.useCallback(
+    async (overrideFilters?: ListPurchasesFilters) => {
+      if (!token) return;
+      if (overrideFilters !== undefined) {
+        setFilters(overrideFilters);
+        await queryClient.fetchQuery({
+          queryKey: queryKeys.purchases.list(overrideFilters),
+          queryFn: ({ signal }) => purchasesApiService.list(overrideFilters, signal),
+        });
+        return;
+      }
+      await purchasesQuery.refetch();
+    },
+    [token, queryClient, purchasesQuery.refetch],
+  );
+
+  const createPurchase = React.useCallback(
+    (data: CreatePurchaseData): Promise<PurchaseClient> => createMutation.mutateAsync(data),
+    [createMutation.mutateAsync],
+  );
+
+  const updatePurchase = React.useCallback(
+    (id: string, data: UpdatePurchaseData): Promise<PurchaseClient> =>
+      updateMutation.mutateAsync({ id, data }),
+    [updateMutation.mutateAsync],
+  );
+
+  const deletePurchase = React.useCallback(
+    (id: string): Promise<void> => deleteMutation.mutateAsync(id),
+    [deleteMutation.mutateAsync],
+  );
+
+  const toggleSplitPaid = React.useCallback(
+    (splitId: string, isPaid: boolean): Promise<InstallmentSplitClient> =>
+      toggleSplitMutation.mutateAsync({ splitId, isPaid }),
+    [toggleSplitMutation.mutateAsync],
   );
 
   return {
-    purchases,
-    isLoading,
-    error,
+    purchases: purchasesQuery.data ?? EMPTY_PURCHASES,
+    isLoading: purchasesQuery.isLoading,
+    isRefetching: purchasesQuery.isRefetching,
+    error: purchasesQuery.error ? purchasesQuery.error.message : null,
     filters,
     setFilters,
     fetchPurchases,

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { FlatList, RefreshControl, View } from "react-native";
-import { router, useFocusEffect } from "expo-router";
+import { router } from "expo-router";
 import { WarningCircle, PencilSimple, Plus, Trash, Users } from "phosphor-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePeople } from "@/people/hooks/use-people";
@@ -27,12 +27,16 @@ export default function PeopleScreen() {
   const { people, isLoading, error, fetchPeople, deletePerson } = usePeople();
   const [personToDelete, setPersonToDelete] = React.useState<Person | null>(null);
   const [isDeleting, setIsDeleting] = React.useState(false);
+  const [isRefreshing, setIsRefreshing] = React.useState(false);
 
-  useFocusEffect(
-    React.useCallback(() => {
-      fetchPeople();
-    }, [fetchPeople]),
-  );
+  const handleRefresh = React.useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await fetchPeople();
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [fetchPeople]);
 
   const handleOpenCreate = () => {
     router.push("/(modals)/person");
@@ -123,8 +127,8 @@ export default function PeopleScreen() {
           }}
           refreshControl={
             <RefreshControl
-              refreshing={isLoading}
-              onRefresh={fetchPeople}
+              refreshing={isRefreshing}
+              onRefresh={handleRefresh}
               tintColor={theme.primary}
               colors={[theme.primary]}
             />

@@ -1,6 +1,10 @@
 import { getPurchasesService } from "../../server/purchases/services";
 import { requireAuth } from "../../server/auth/middleware/auth.middleware";
-import { apiSuccess, handleApiError } from "../../server/shared/utils/api-response";
+import {
+  apiSuccess,
+  apiSuccessWithEtag,
+  handleApiError,
+} from "../../server/shared/utils/api-response";
 
 export async function GET(request: Request): Promise<Response> {
   try {
@@ -25,7 +29,7 @@ export async function GET(request: Request): Promise<Response> {
       Object.keys(queryParams).length > 0 ? queryParams : undefined,
     );
 
-    return apiSuccess(purchases, 200);
+    return apiSuccessWithEtag(request, purchases, 200);
   } catch (error) {
     return handleApiError(error);
   }

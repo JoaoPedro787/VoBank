@@ -1,5 +1,12 @@
 import { OpenApiOperation, OpenApiPathItem } from "../types";
-import { bearerSecurity, defaultErrorResponses, idPathParameter } from "./shared";
+import {
+  bearerSecurity,
+  conditionalGetResponses,
+  defaultErrorResponses,
+  etagResponseHeaders,
+  idPathParameter,
+  ifNoneMatchHeaderParameter,
+} from "./shared";
 
 const purchaseIdParam = idPathParameter("UUID da compra");
 const splitIdParam = idPathParameter("UUID da parcela de rateio (`installment_splits.id`)");
@@ -41,6 +48,7 @@ export const purchasesPaths: Record<string, OpenApiPathItem> = {
       operationId: "listPurchases",
       security: bearerSecurity,
       parameters: [
+        ifNoneMatchHeaderParameter,
         {
           name: "month",
           in: "query",
@@ -81,6 +89,7 @@ export const purchasesPaths: Record<string, OpenApiPathItem> = {
       responses: {
         "200": {
           description: "Lista de compras encontradas",
+          headers: etagResponseHeaders,
           content: {
             "application/json": {
               schema: {
@@ -90,6 +99,7 @@ export const purchasesPaths: Record<string, OpenApiPathItem> = {
             },
           },
         },
+        ...conditionalGetResponses,
         "400": { $ref: "#/components/responses/BadRequest" },
         ...defaultErrorResponses,
       },
@@ -128,16 +138,18 @@ export const purchasesPaths: Record<string, OpenApiPathItem> = {
       summary: "Buscar compra por ID",
       operationId: "getPurchase",
       security: bearerSecurity,
-      parameters: [purchaseIdParam],
+      parameters: [purchaseIdParam, ifNoneMatchHeaderParameter],
       responses: {
         "200": {
           description: "Detalhes da compra com parcelas e rateios",
+          headers: etagResponseHeaders,
           content: {
             "application/json": {
               schema: { $ref: "#/components/schemas/PurchaseResponse" },
             },
           },
         },
+        ...conditionalGetResponses,
         "404": { $ref: "#/components/responses/NotFound" },
         ...defaultErrorResponses,
       },

@@ -1,70 +1,91 @@
 import * as React from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/auth/hooks/use-auth";
+import { queryKeys } from "@/shared/lib/query-keys";
 import { peopleApiService } from "../services/people-api.service";
-import { Person, CreatePersonData, UpdatePersonData } from "../types/people.types";
+import { CreatePersonData, Person, UpdatePersonData } from "../types/people.types";
+
+const EMPTY_PEOPLE: Person[] = [];
 
 export function usePeople() {
   const { token } = useAuth();
-  const [people, setPeople] = React.useState<Person[]>([]);
-  const [isLoading, setIsLoading] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
+  const queryClient = useQueryClient();
+
+  const peopleQuery = useQuery({
+    queryKey: queryKeys.people.list(),
+    queryFn: ({ signal }) => peopleApiService.list(signal),
+    enabled: Boolean(token),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data: CreatePersonData) => peopleApiService.create(data),
+    onSuccess: async (created) => {
+      queryClient.setQueryData<Person[]>(queryKeys.people.list(), (prev = []) => [
+        ...prev,
+        created,
+      ]);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.people.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all }),
+      ]);
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: UpdatePersonData }) =>
+      peopleApiService.update(id, data),
+    onSuccess: async (updated, { id }) => {
+      queryClient.setQueryData<Person[]>(queryKeys.people.list(), (prev = []) =>
+        prev.map((p) => (p.id === id ? updated : p)),
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.people.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.purchases.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all }),
+      ]);
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => peopleApiService.delete(id),
+    onSuccess: async (_result, id) => {
+      queryClient.setQueryData<Person[]>(queryKeys.people.list(), (prev = []) =>
+        prev.filter((p) => p.id !== id),
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.people.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.purchases.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all }),
+      ]);
+    },
+  });
 
   const fetchPeople = React.useCallback(async () => {
     if (!token) return;
-    setIsLoading(true);
-    setError(null);
-    try {
-      const data = await peopleApiService.list(token);
-      setPeople(data);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Erro ao carregar pessoas";
-      setError(message);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [token]);
-
-  React.useEffect(() => {
-    fetchPeople();
-  }, [fetchPeople]);
+    await peopleQuery.refetch();
+  }, [token, peopleQuery.refetch]);
 
   const createPerson = React.useCallback(
-    async (data: CreatePersonData): Promise<Person> => {
-      // TODO: Extrair abstração para verificação de autenticação e tratamento de erros repetidos nos hooks
-      if (!token) throw new Error("Usuário não autenticado");
-      setError(null);
-      const created = await peopleApiService.create(token, data);
-      setPeople((prev) => [...prev, created]);
-      return created;
-    },
-    [token],
+    (data: CreatePersonData): Promise<Person> => createMutation.mutateAsync(data),
+    [createMutation.mutateAsync],
   );
 
   const updatePerson = React.useCallback(
-    async (id: string, data: UpdatePersonData): Promise<Person> => {
-      if (!token) throw new Error("Usuário não autenticado");
-      setError(null);
-      const updated = await peopleApiService.update(token, id, data);
-      setPeople((prev) => prev.map((p) => (p.id === id ? updated : p)));
-      return updated;
-    },
-    [token],
+    (id: string, data: UpdatePersonData): Promise<Person> =>
+      updateMutation.mutateAsync({ id, data }),
+    [updateMutation.mutateAsync],
   );
 
   const deletePerson = React.useCallback(
-    async (id: string): Promise<void> => {
-      if (!token) throw new Error("Usuário não autenticado");
-      setError(null);
-      await peopleApiService.delete(token, id);
-      setPeople((prev) => prev.filter((p) => p.id !== id));
-    },
-    [token],
+    (id: string): Promise<void> => deleteMutation.mutateAsync(id),
+    [deleteMutation.mutateAsync],
   );
 
   return {
-    people,
-    isLoading,
-    error,
+    people: peopleQuery.data ?? EMPTY_PEOPLE,
+    isLoading: peopleQuery.isLoading,
+    isRefetching: peopleQuery.isRefetching,
+    error: peopleQuery.error ? peopleQuery.error.message : null,
     fetchPeople,
     createPerson,
     updatePerson,

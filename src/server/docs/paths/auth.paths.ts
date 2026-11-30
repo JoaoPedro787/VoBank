@@ -1,5 +1,11 @@
 import { OpenApiPathItem } from "../types";
-import { bearerSecurity, defaultErrorResponses } from "./shared";
+import {
+  bearerSecurity,
+  conditionalGetResponses,
+  defaultErrorResponses,
+  etagResponseHeaders,
+  ifNoneMatchHeaderParameter,
+} from "./shared";
 
 export const authPaths: Record<string, OpenApiPathItem> = {
   "/api/auth/register": {
@@ -64,15 +70,18 @@ export const authPaths: Record<string, OpenApiPathItem> = {
       summary: "Obter perfil do usuário autenticado",
       operationId: "getAuthProfile",
       security: bearerSecurity,
+      parameters: [ifNoneMatchHeaderParameter],
       responses: {
         "200": {
           description: "Dados do usuário autenticado",
+          headers: etagResponseHeaders,
           content: {
             "application/json": {
               schema: { $ref: "#/components/schemas/UserResponse" },
             },
           },
         },
+        ...conditionalGetResponses,
         "404": { $ref: "#/components/responses/NotFound" },
         ...defaultErrorResponses,
       },

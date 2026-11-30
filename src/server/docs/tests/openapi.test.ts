@@ -146,6 +146,43 @@ describe("OpenAPI & Swagger UI Documentation", () => {
         }
       }
     });
+
+    it("should document If-None-Match, 304 NotModified and ETag headers on all authenticated GET endpoints", () => {
+      const spec = buildOpenApiSpec();
+      const conditionalGetPaths = [
+        "/api/auth/me",
+        "/api/dashboard",
+        "/api/cards",
+        "/api/cards/{id}",
+        "/api/people",
+        "/api/people/{id}",
+        "/api/purchases",
+        "/api/purchases/{id}",
+      ];
+
+      expect(spec.components.responses.NotModified).toBeDefined();
+
+      for (const apiPath of conditionalGetPaths) {
+        const getOp = spec.paths[apiPath]?.get;
+        expect(getOp).toBeDefined();
+
+        const hasIfNoneMatchParam = getOp?.parameters?.some(
+          (param) => param.name === "If-None-Match" && param.in === "header",
+        );
+        expect(hasIfNoneMatchParam).toBe(true);
+
+        expect(getOp?.responses["304"]).toEqual({ $ref: "#/components/responses/NotModified" });
+
+        const okResponse = getOp?.responses["200"];
+        expect(
+          okResponse && "headers" in okResponse ? okResponse.headers : undefined,
+        ).toMatchObject({
+          ETag: expect.any(Object),
+          "Cache-Control": expect.any(Object),
+          Vary: expect.any(Object),
+        });
+      }
+    });
   });
 
   describe("renderSwaggerUiHtml", () => {

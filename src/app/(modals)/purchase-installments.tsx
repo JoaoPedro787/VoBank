@@ -31,7 +31,7 @@ export default function PurchaseInstallmentsModalScreen() {
     });
   };
 
-  if (!purchase && (isLoading || purchases.length === 0)) {
+  if (!purchase && isLoading) {
     return (
       <ModalSheet testID="purchase-quick-pay-loading">
         <ModalSheet.Header title="Parcelas" subtitle="Carregando detalhes da compra..." />

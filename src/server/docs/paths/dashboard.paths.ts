@@ -1,5 +1,11 @@
 import { OpenApiPathItem } from "../types";
-import { bearerSecurity, defaultErrorResponses } from "./shared";
+import {
+  bearerSecurity,
+  conditionalGetResponses,
+  defaultErrorResponses,
+  etagResponseHeaders,
+  ifNoneMatchHeaderParameter,
+} from "./shared";
 
 export const dashboardPaths: Record<string, OpenApiPathItem> = {
   "/api/dashboard": {
@@ -9,6 +15,7 @@ export const dashboardPaths: Record<string, OpenApiPathItem> = {
       operationId: "getMonthlyDashboard",
       security: bearerSecurity,
       parameters: [
+        ifNoneMatchHeaderParameter,
         {
           name: "month",
           in: "query",
@@ -34,12 +41,14 @@ export const dashboardPaths: Record<string, OpenApiPathItem> = {
       responses: {
         "200": {
           description: "Resumo mensal consolidado e detalhado por pessoa",
+          headers: etagResponseHeaders,
           content: {
             "application/json": {
               schema: { $ref: "#/components/schemas/DashboardResponse" },
             },
           },
         },
+        ...conditionalGetResponses,
         "400": { $ref: "#/components/responses/BadRequest" },
         ...defaultErrorResponses,
       },

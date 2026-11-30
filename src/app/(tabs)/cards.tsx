@@ -1,6 +1,6 @@
 import * as React from "react";
 import { FlatList, Pressable, RefreshControl, View } from "react-native";
-import { router, useFocusEffect } from "expo-router";
+import { router } from "expo-router";
 import {
   WarningCircle,
   CalendarBlank,
@@ -33,12 +33,16 @@ export default function CardsScreen() {
   const { cards, isLoading, error, fetchCards, deleteCard } = useCreditCards();
   const [cardToDelete, setCardToDelete] = React.useState<CreditCard | null>(null);
   const [isDeleting, setIsDeleting] = React.useState(false);
+  const [isRefreshing, setIsRefreshing] = React.useState(false);
 
-  useFocusEffect(
-    React.useCallback(() => {
-      fetchCards();
-    }, [fetchCards]),
-  );
+  const handleRefresh = React.useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await fetchCards();
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [fetchCards]);
 
   const handleOpenCreate = () => {
     router.push("/(modals)/card");
@@ -128,8 +132,8 @@ export default function CardsScreen() {
           }}
           refreshControl={
             <RefreshControl
-              refreshing={isLoading}
-              onRefresh={fetchCards}
+              refreshing={isRefreshing}
+              onRefresh={handleRefresh}
               tintColor={theme.primary}
               colors={[theme.primary]}
             />

@@ -466,6 +466,23 @@ export const openApiComponents: OpenApiDocument["components"] = {
         },
       },
     },
+    NotModified: {
+      description: "Conteúdo não modificado (ETag corresponde ao header If-None-Match)",
+      headers: {
+        ETag: {
+          description: "Weak ETag da versão atual do recurso",
+          schema: { type: "string", example: 'W/"128-9f86d081884c7d659a2feaa0c55ad015"' },
+        },
+        "Cache-Control": {
+          description: "Política de revalidação privada por usuário",
+          schema: { type: "string", example: "private, no-cache" },
+        },
+        Vary: {
+          description: "Variação por credencial de autorização",
+          schema: { type: "string", example: "Authorization" },
+        },
+      },
+    },
     Conflict: {
       description: "Conflito com recurso já existente",
       content: {

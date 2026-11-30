@@ -1,8 +1,12 @@
 import * as React from "react";
-import { tokenService } from "../services/token.service";
-import { authApiService } from "../services/auth-api.service";
-import { UserProfile } from "../types/auth.types";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LoginUserInput, RegisterUserInput } from "@/server/auth/schemas/auth.schema";
+import { ApiError, configureApiAuth } from "@/shared/lib/api-client";
+import { resetAllClientCaches } from "@/shared/lib/query-client";
+import { queryKeys } from "@/shared/lib/query-keys";
+import { authApiService } from "../services/auth-api.service";
+import { tokenService } from "../services/token.service";
+import { UserProfile } from "../types/auth.types";
 
 interface AuthContextType {
   user: UserProfile | null;
@@ -17,73 +21,134 @@ interface AuthContextType {
 const AuthContext = React.createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = React.useState<UserProfile | null>(null);
+  const queryClient = useQueryClient();
   const [token, setToken] = React.useState<string | null>(null);
-  const [isLoading, setIsLoading] = React.useState(true);
+  const [isHydratingToken, setIsHydratingToken] = React.useState(true);
+  const [isAuthMutating, setIsAuthMutating] = React.useState(false);
+
+  const tokenRef = React.useRef<string | null>(token);
+  tokenRef.current = token;
+
+  const clearSession = React.useCallback(async () => {
+    tokenRef.current = null;
+    await tokenService.removeToken();
+    setToken(null);
+    resetAllClientCaches(queryClient);
+  }, [queryClient]);
+
+  const handleUnauthorized = React.useCallback(async () => {
+    await clearSession();
+  }, [clearSession]);
 
   React.useEffect(() => {
-    // TODO: Implementar refresh token (avaliar se cookies funcionam bem em mobile ou usar armazenamento seguro)
-    async function loadStoredAuth() {
+    configureApiAuth({
+      getToken: () => tokenRef.current,
+      onUnauthorized: handleUnauthorized,
+    });
+  }, [handleUnauthorized]);
+
+  React.useEffect(() => {
+    let active = true;
+
+    async function hydrateStoredToken() {
       try {
         const storedToken = await tokenService.getToken();
+        if (!active) return;
+
         if (storedToken) {
-          const profile = await authApiService.getMe(storedToken);
+          tokenRef.current = storedToken;
           setToken(storedToken);
-          setUser(profile);
         }
       } catch {
+        if (!active) return;
+        tokenRef.current = null;
         await tokenService.removeToken();
         setToken(null);
-        setUser(null);
       } finally {
-        setIsLoading(false);
+        if (active) {
+          setIsHydratingToken(false);
+        }
       }
     }
 
-    loadStoredAuth();
+    void hydrateStoredToken();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const login = React.useCallback(async (data: LoginUserInput) => {
-    setIsLoading(true);
-    try {
-      const response = await authApiService.login(data);
-      await tokenService.saveToken(response.token);
-      setToken(response.token);
-      setUser(response.user);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const meQuery = useQuery({
+    queryKey: queryKeys.auth.me(token),
+    queryFn: ({ signal }) => authApiService.getMe(signal),
+    enabled: Boolean(token) && !isHydratingToken,
+    retry: (failureCount, error) => {
+      if (error instanceof ApiError && (error.status === 401 || error.status === 404)) {
+        return false;
+      }
+      return failureCount < 1;
+    },
+  });
 
-  const register = React.useCallback(async (data: RegisterUserInput) => {
-    setIsLoading(true);
-    try {
-      const response = await authApiService.register(data);
-      await tokenService.saveToken(response.token);
-      setToken(response.token);
-      setUser(response.user);
-    } finally {
-      setIsLoading(false);
+  React.useEffect(() => {
+    if (
+      meQuery.error instanceof ApiError &&
+      (meQuery.error.status === 401 || meQuery.error.status === 404)
+    ) {
+      void clearSession();
     }
-  }, []);
+  }, [meQuery.error, clearSession]);
+
+  const login = React.useCallback(
+    async (data: LoginUserInput) => {
+      setIsAuthMutating(true);
+      try {
+        const response = await authApiService.login(data);
+        await tokenService.saveToken(response.token);
+        tokenRef.current = response.token;
+        queryClient.setQueryData(queryKeys.auth.me(response.token), response.user);
+        setToken(response.token);
+      } finally {
+        setIsAuthMutating(false);
+      }
+    },
+    [queryClient],
+  );
+
+  const register = React.useCallback(
+    async (data: RegisterUserInput) => {
+      setIsAuthMutating(true);
+      try {
+        const response = await authApiService.register(data);
+        await tokenService.saveToken(response.token);
+        tokenRef.current = response.token;
+        queryClient.setQueryData(queryKeys.auth.me(response.token), response.user);
+        setToken(response.token);
+      } finally {
+        setIsAuthMutating(false);
+      }
+    },
+    [queryClient],
+  );
 
   const logout = React.useCallback(async () => {
-    setIsLoading(true);
+    setIsAuthMutating(true);
     try {
-      await tokenService.removeToken();
-      setToken(null);
-      setUser(null);
+      await clearSession();
     } finally {
-      setIsLoading(false);
+      setIsAuthMutating(false);
     }
-  }, []);
+  }, [clearSession]);
+
+  const user = token ? (meQuery.data ?? null) : null;
+  const isLoading = isHydratingToken || isAuthMutating || (Boolean(token) && meQuery.isPending);
 
   const value = React.useMemo(
     () => ({
       user,
       token,
       isLoading,
-      isAuthenticated: !!token && !!user,
+      isAuthenticated: Boolean(token && user),
       login,
       register,
       logout,

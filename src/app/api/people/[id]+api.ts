@@ -1,6 +1,10 @@
 import { getPeopleService } from "../../../server/people/services";
 import { requireAuth } from "../../../server/auth/middleware/auth.middleware";
-import { apiSuccess, handleApiError } from "../../../server/shared/utils/api-response";
+import {
+  apiSuccess,
+  apiSuccessWithEtag,
+  handleApiError,
+} from "../../../server/shared/utils/api-response";
 
 type RouteContext = { params?: { id?: string } } | { id?: string };
 
@@ -25,7 +29,7 @@ export async function GET(request: Request, contextOrParams?: RouteContext): Pro
     const peopleService = getPeopleService();
     const person = await peopleService.getPerson(id, authUser.userId);
 
-    return apiSuccess(person, 200);
+    return apiSuccessWithEtag(request, person, 200);
   } catch (error) {
     return handleApiError(error);
   }
