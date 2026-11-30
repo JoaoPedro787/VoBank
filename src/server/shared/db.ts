@@ -15,17 +15,18 @@ const dbLogger = logger.child({ feature: "db" });
 
 dotenv.config();
 
-const connectionString = process.env.DATABASE_URL;
-const isDev = process.env.APP_ENV?.trim().toLowerCase() === "development";
-
 type DbInstance = PostgresJsDatabase<typeof schema>;
 
 function createDb(): DbInstance | null {
+  const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     return null;
   }
 
-  if (isDev) {
+  const isDev = process.env.APP_ENV?.trim().toLowerCase() === "development";
+  const isLocalDb = /localhost|127\.0\.0\.1|@db[:/]/.test(connectionString);
+
+  if (isDev && isLocalDb) {
     const pgClient = postgres(connectionString, {
       max: 10,
       idle_timeout: 20,
@@ -69,24 +70,34 @@ function createDb(): DbInstance | null {
   });
 }
 
-const instance = createDb();
+let instance: DbInstance | null = null;
 
-export const db: DbInstance =
-  instance ??
-  new Proxy({} as DbInstance, {
-    get(_target, prop) {
+function getDb(): DbInstance | null {
+  if (!instance) {
+    instance = createDb();
+  }
+  return instance;
+}
+
+export const db: DbInstance = new Proxy({} as DbInstance, {
+  get(_target, prop, receiver) {
+    const resolved = getDb();
+    if (!resolved) {
       throw new Error(
         `DATABASE_URL environment variable is not defined. Cannot access db.${String(prop)}`,
       );
-    },
-  });
+    }
+    return Reflect.get(resolved, prop, receiver);
+  },
+});
 
 export async function testConnection(): Promise<boolean> {
-  if (!instance) {
+  const resolved = getDb();
+  if (!resolved) {
     return false;
   }
   try {
-    await instance.execute(sql`SELECT 1 as connected`);
+    await resolved.execute(sql`SELECT 1 as connected`);
     return true;
   } catch (error) {
     dbLogger.error(LOG_EVENTS.DB_CONNECTION_FAILED, "Database connection error", { error });
