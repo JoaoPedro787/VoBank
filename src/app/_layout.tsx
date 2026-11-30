@@ -74,11 +74,10 @@ export default function RootLayout() {
                   <Stack.Screen
                     name="(modals)"
                     options={{
-                      presentation: "formSheet",
-                      sheetAllowedDetents: [0.6, 0.9],
-                      sheetGrabberVisible: true,
-                      sheetCornerRadius: 24,
+                      presentation: "transparentModal",
+                      animation: "none",
                       headerShown: false,
+                      contentStyle: { backgroundColor: "transparent" },
                     }}
                   />
                 </Stack>

@@ -417,19 +417,48 @@ jest.mock("react-native-reanimated", () => {
         ReactMod.createElement(ScrollView, props, children),
       createAnimatedComponent: (Comp: any) => Comp,
     },
-    useSharedValue: (init: any) => ({ value: init }),
+    useSharedValue: (init: any) => {
+      let val = init;
+      return {
+        get value() {
+          return val;
+        },
+        set value(next: any) {
+          val = next;
+        },
+        get: () => val,
+        set: (next: any) => {
+          val = typeof next === "function" ? next(val) : next;
+        },
+      };
+    },
     useReducedMotion: jest.fn(() => false),
     useAnimatedStyle: (fn: () => any) => fn(),
+    interpolate: (_val: number, _input: number[], output: number[]) => output[0] ?? 0,
+    Extrapolation: {
+      CLAMP: "clamp",
+      EXTEND: "extend",
+      IDENTITY: "identity",
+    },
+    ReduceMotion: {
+      System: "system",
+      Always: "always",
+      Never: "never",
+    },
     Easing: {
       out: (fn: any) => fn,
       inOut: (fn: any) => fn,
       cubic: (t: number) => t,
+      bezier: () => (t: number) => t,
     },
     withTiming: (val: any, _cfg?: any, cb?: (finished: boolean) => void) => {
       cb?.(true);
       return val;
     },
-    withSpring: (val: any) => val,
+    withSpring: (val: any, _cfg?: any, cb?: (finished: boolean) => void) => {
+      cb?.(true);
+      return val;
+    },
     withRepeat: (val: any) => val,
     withSequence: (...vals: any[]) => vals[0],
     runOnJS: (fn: any) => fn,
@@ -437,6 +466,11 @@ jest.mock("react-native-reanimated", () => {
     ReanimatedLogLevel: { warn: 1, error: 2 },
   };
 });
+
+// Mock react-native-worklets
+jest.mock("react-native-worklets", () => ({
+  scheduleOnRN: (fn: (...args: any[]) => any, ...args: any[]) => fn?.(...args),
+}));
 
 // Mock react-native-gesture-handler
 jest.mock("react-native-gesture-handler", () => {
@@ -456,7 +490,13 @@ jest.mock("react-native-gesture-handler", () => {
   return {
     GestureHandlerRootView: ({ children, ...props }: any) =>
       ReactMod.createElement(View, props, children),
-    GestureDetector: ({ children }: any) => ReactMod.createElement(View, null, children),
+    GestureDetector: ({ children, gesture }: any) =>
+      ReactMod.createElement(View, { gesture }, children),
+    usePanGesture: (config: any) => ({
+      handlerTag: 1,
+      type: "PanGestureHandler",
+      config,
+    }),
     Gesture: {
       Pan: makePan,
     },

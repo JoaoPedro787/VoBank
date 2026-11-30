@@ -4,11 +4,10 @@ export default function ModalsLayout() {
   return (
     <Stack
       screenOptions={{
-        presentation: "formSheet",
-        sheetAllowedDetents: [0.6, 0.9],
-        sheetGrabberVisible: true,
-        sheetCornerRadius: 24,
+        presentation: "transparentModal",
+        animation: "none",
         headerShown: false,
+        contentStyle: { backgroundColor: "transparent" },
       }}
     />
   );
