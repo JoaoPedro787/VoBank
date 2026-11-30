@@ -1,11 +1,31 @@
 import { Tabs } from "expo-router";
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 import { useColorScheme } from "nativewind";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CreditCard, Receipt, SquaresFour, Users } from "phosphor-react-native";
 import { THEME } from "@/shared/constants/colors";
 import { useNavigationTransitions } from "@/shared/hooks/useNavigationTransitions";
 import { hapticFeedback } from "@/shared/utils/haptics";
+
+function TabBarIconContainer({
+  focused,
+  children,
+}: {
+  focused: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <View
+      className={
+        focused
+          ? "h-8 w-14 items-center justify-center rounded-full bg-accent"
+          : "h-8 w-14 items-center justify-center rounded-full"
+      }
+    >
+      {children}
+    </View>
+  );
+}
 
 export default function TabsLayout() {
   const { colorScheme } = useColorScheme();
@@ -32,13 +52,14 @@ export default function TabsLayout() {
           backgroundColor: theme.card,
           borderTopColor: theme.border,
           borderTopWidth: 1,
-          height: 54 + insets.bottom,
-          paddingBottom: Math.max(insets.bottom, 6),
-          paddingTop: 6,
+          height: 64 + insets.bottom,
+          paddingBottom: Math.max(insets.bottom, 8),
+          paddingTop: 8,
         },
         tabBarLabelStyle: {
-          fontFamily: "Switzer-Medium",
+          fontFamily: "Switzer-Semibold",
           fontSize: 11,
+          marginTop: 2,
         },
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.mutedForeground,
@@ -48,12 +69,14 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: "Início",
-          tabBarIcon: ({ color, size, focused }) => (
-            <SquaresFour
-              size={size ?? 22}
-              color={typeof color === "string" ? color : undefined}
-              weight={focused ? "fill" : "regular"}
-            />
+          tabBarIcon: ({ color, focused }) => (
+            <TabBarIconContainer focused={focused}>
+              <SquaresFour
+                size={21}
+                color={typeof color === "string" ? color : undefined}
+                weight={focused ? "fill" : "regular"}
+              />
+            </TabBarIconContainer>
           ),
         }}
       />
@@ -61,12 +84,14 @@ export default function TabsLayout() {
         name="purchases"
         options={{
           title: "Compras",
-          tabBarIcon: ({ color, size, focused }) => (
-            <Receipt
-              size={size ?? 22}
-              color={typeof color === "string" ? color : undefined}
-              weight={focused ? "fill" : "regular"}
-            />
+          tabBarIcon: ({ color, focused }) => (
+            <TabBarIconContainer focused={focused}>
+              <Receipt
+                size={21}
+                color={typeof color === "string" ? color : undefined}
+                weight={focused ? "fill" : "regular"}
+              />
+            </TabBarIconContainer>
           ),
         }}
       />
@@ -74,12 +99,14 @@ export default function TabsLayout() {
         name="cards"
         options={{
           title: "Cartões",
-          tabBarIcon: ({ color, size, focused }) => (
-            <CreditCard
-              size={size ?? 22}
-              color={typeof color === "string" ? color : undefined}
-              weight={focused ? "fill" : "regular"}
-            />
+          tabBarIcon: ({ color, focused }) => (
+            <TabBarIconContainer focused={focused}>
+              <CreditCard
+                size={21}
+                color={typeof color === "string" ? color : undefined}
+                weight={focused ? "fill" : "regular"}
+              />
+            </TabBarIconContainer>
           ),
         }}
       />
@@ -87,12 +114,14 @@ export default function TabsLayout() {
         name="people"
         options={{
           title: "Pessoas",
-          tabBarIcon: ({ color, size, focused }) => (
-            <Users
-              size={size ?? 22}
-              color={typeof color === "string" ? color : undefined}
-              weight={focused ? "fill" : "regular"}
-            />
+          tabBarIcon: ({ color, focused }) => (
+            <TabBarIconContainer focused={focused}>
+              <Users
+                size={21}
+                color={typeof color === "string" ? color : undefined}
+                weight={focused ? "fill" : "regular"}
+              />
+            </TabBarIconContainer>
           ),
         }}
       />

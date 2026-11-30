@@ -30,16 +30,19 @@ export function EmptyState({
   children,
 }: EmptyStateProps) {
   return (
-    <View className={cn("flex-1 items-center justify-center px-6 py-12", className)}>
-      <View className="mb-4 h-16 w-16 items-center justify-center rounded-full border border-border bg-accent">
-        <Icon as={icon} size={30} className="text-muted-foreground" />
+    <View className={cn("flex-1 items-center justify-center px-6 py-14", className)}>
+      <View className="mb-4 h-16 w-16 items-center justify-center rounded-2xl border border-border bg-card">
+        <Icon as={icon} size={28} weight="duotone" className="text-primary" />
       </View>
 
-      <Text variant="h4" className="text-center">
+      <Text variant="h4" className="text-center text-foreground">
         {title}
       </Text>
 
-      <Text variant="muted" className="mt-1.5 mb-6 max-w-xs text-center text-sm leading-relaxed">
+      <Text
+        variant="muted"
+        className="mb-6 mt-1.5 max-w-[280px] text-center text-sm leading-relaxed"
+      >
         {description}
       </Text>
 

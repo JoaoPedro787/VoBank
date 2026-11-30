@@ -98,9 +98,9 @@ export function HeaderSettingsMenu({
             accessibilityLabel="Abrir configurações"
             accessibilityState={{ expanded: isOpen }}
             testID={`${testID}-trigger`}
-            className="h-9 w-9 rounded-xl bg-secondary"
+            className="h-10 w-10 rounded-full border border-border bg-card"
           >
-            <Icon as={Gear} size={17} className="text-foreground" />
+            <Icon as={Gear} size={18} className="text-foreground" />
           </Button>
         </PopoverTrigger>
 
