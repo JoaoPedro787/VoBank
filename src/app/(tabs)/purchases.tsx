@@ -2,25 +2,24 @@ import * as React from "react";
 import { FlatList, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import {
-  WarningCircle,
+  ArrowCounterClockwise,
   CalendarBlank,
   CreditCard as CardIcon,
-  Stack,
-  Plus,
-  ArrowCounterClockwise,
   MagnifyingGlass,
   ShoppingBag,
+  Stack,
   Users,
+  WarningCircle,
   X,
 } from "phosphor-react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PurchaseCard } from "@/purchases/components/PurchaseCard";
 import { usePurchases } from "@/purchases/hooks/use-purchases";
 import { PurchaseClient } from "@/purchases/types/purchases.types";
 import { filterPurchases, PurchaseStatusFilter } from "@/purchases/utils/purchases-filter";
 import { groupPurchases, PurchaseGroupBy } from "@/purchases/utils/purchases-group";
 import { EmptyState } from "@/shared/components/EmptyState";
-import { HeaderSettingsMenu } from "@/shared/components/HeaderSettingsMenu";
+import { FloatingActionButton } from "@/shared/components/FloatingActionButton";
+import { ScreenHeader } from "@/shared/components/ScreenHeader";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -31,6 +30,7 @@ import { Text } from "@/shared/components/ui/text";
 import { ToggleGroup, ToggleGroupIcon, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { THEME } from "@/shared/constants/colors";
 import { useTheme } from "@/shared/hooks/useTheme";
+import { formatBRL } from "@/shared/utils/currency";
 import { hapticFeedback } from "@/shared/utils/haptics";
 
 const GROUP_OPTIONS: Array<{
@@ -55,7 +55,6 @@ const STATUS_FILTER_OPTIONS: Array<{
 ];
 
 export default function PurchasesScreen() {
-  const insets = useSafeAreaInsets();
   const { isDark } = useTheme();
   const theme = THEME[isDark ? "dark" : "light"];
   const { purchases, isLoading, error, fetchPurchases } = usePurchases();
@@ -117,37 +116,17 @@ export default function PurchasesScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      {/* Header Fixo da Tela */}
-      <View
-        className="border-b border-border bg-card px-6 pb-4"
-        style={{ paddingTop: Math.max(insets.top, 16) }}
-      >
-        <View className="flex-row items-center justify-between gap-2">
-          <View className="min-w-0 flex-1 pr-2">
-            <View className="flex-row items-center gap-2">
-              <Text variant="h2">Compras</Text>
-              <Badge variant="secondary">
-                <Text>{String(filteredPurchases.length)}</Text>
-              </Badge>
-            </View>
-            <Text variant="muted" className="mt-0.5 text-sm" numberOfLines={1}>
-              Agrupado por {activeGroupOption.subtitleLabel}
-            </Text>
-          </View>
-
-          <View className="shrink-0 flex-row items-center gap-2">
-            <Button size="sm" onPress={handleOpenCreate}>
-              <Icon as={Plus} size={16} />
-              <Text>Nova</Text>
-            </Button>
-            <HeaderSettingsMenu testID="purchases-header-settings" />
-          </View>
-        </View>
-      </View>
+      {/* Header Leve */}
+      <ScreenHeader
+        title="Compras"
+        count={filteredPurchases.length}
+        subtitle={`Agrupado por ${activeGroupOption.subtitleLabel}`}
+        settingsTestID="purchases-header-settings"
+      />
 
       {/* Erro */}
       {error ? (
-        <Alert variant="destructive" icon={WarningCircle} className="m-4 items-center">
+        <Alert variant="destructive" icon={WarningCircle} className="mx-5 my-2 items-center">
           <View className="flex-row items-center justify-between gap-2">
             <AlertDescription className="flex-1 font-sans-medium">{error}</AlertDescription>
             <Button variant="ghost" size="sm" onPress={() => fetchPurchases()}>
@@ -159,24 +138,26 @@ export default function PurchasesScreen() {
 
       {/* Lista Principal Focada em Compras */}
       {isLoading && purchases.length === 0 ? (
-        <View className="flex-1 gap-4 p-4">
-          <Skeleton className="h-12 w-full rounded-xl" />
+        <View className="flex-1 gap-3.5 px-5 pt-2">
+          <Skeleton className="h-11 w-full rounded-full" />
           <View className="flex-row gap-2">
             <Skeleton className="h-8 w-20 rounded-full" />
             <Skeleton className="h-8 w-24 rounded-full" />
             <Skeleton className="h-8 w-20 rounded-full" />
           </View>
-          <Skeleton className="h-32 w-full rounded-2xl" />
-          <Skeleton className="h-32 w-full rounded-2xl" />
-          <Skeleton className="h-32 w-full rounded-2xl" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
         </View>
       ) : (
         <FlatList
           data={groupedPurchases}
           keyExtractor={(item) => item.key}
           contentContainerStyle={{
-            padding: 16,
-            gap: 16,
+            paddingHorizontal: 20,
+            paddingTop: 4,
+            paddingBottom: 96,
+            gap: 18,
             flexGrow: filteredPurchases.length === 0 ? 1 : undefined,
           }}
           refreshControl={
@@ -188,15 +169,15 @@ export default function PurchasesScreen() {
             />
           }
           ListHeaderComponent={
-            <View className="mb-1 gap-3">
-              {/* Barra de Busca Textual */}
+            <View className="gap-2.5">
+              {/* Barra de Busca */}
               <View className="relative flex-row items-center">
                 <View className="pointer-events-none absolute left-3.5 z-10">
                   <Icon as={MagnifyingGlass} size={16} className="text-muted-foreground" />
                 </View>
                 <Input
-                  className="h-11 bg-card pl-10 pr-10 text-sm"
-                  placeholder="Buscar compras por descrição..."
+                  className="h-11 rounded-full bg-card pl-10 pr-10 text-sm"
+                  placeholder="Buscar compras..."
                   value={searchQuery}
                   onChangeText={setSearchQuery}
                   testID="purchases-search-input"
@@ -214,70 +195,63 @@ export default function PurchasesScreen() {
                 ) : null}
               </View>
 
-              {/* Filtro Rápido de Status */}
-              <ToggleGroup
-                type="single"
-                variant="outline"
-                value={statusFilter}
-                onValueChange={(val) => {
-                  if (val) setStatusFilter(val as PurchaseStatusFilter);
-                }}
+              {/* Filtros compactos de Status + Agrupamento */}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ alignItems: "center", gap: 8, paddingVertical: 2 }}
               >
-                {STATUS_FILTER_OPTIONS.map((option) => (
-                  <ToggleGroupItem
-                    key={option.key}
-                    value={option.key}
-                    size="sm"
-                    testID={`purchases-status-filter-${option.key}`}
-                    className="rounded-full px-3.5"
-                  >
-                    <Text>{option.label}</Text>
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
+                <ToggleGroup
+                  type="single"
+                  variant="outline"
+                  value={statusFilter}
+                  onValueChange={(val) => {
+                    if (val) setStatusFilter(val as PurchaseStatusFilter);
+                  }}
+                >
+                  {STATUS_FILTER_OPTIONS.map((option) => (
+                    <ToggleGroupItem
+                      key={option.key}
+                      value={option.key}
+                      size="sm"
+                      testID={`purchases-status-filter-${option.key}`}
+                      className="rounded-full px-3"
+                    >
+                      <Text>{option.label}</Text>
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
 
-              {/* Seletor Rápido de Agrupamento */}
-              <View className="gap-1.5">
-                <Text
-                  variant="muted"
-                  className="font-sans-bold text-[11px] uppercase tracking-wider"
+                <View className="h-5 w-[1px] bg-border" />
+
+                <ToggleGroup
+                  type="single"
+                  variant="outline"
+                  value={groupBy}
+                  onValueChange={(val) => {
+                    if (val) setGroupBy(val as PurchaseGroupBy);
+                  }}
                 >
-                  Agrupar por
-                </Text>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ paddingVertical: 2 }}
-                >
-                  <ToggleGroup
-                    type="single"
-                    variant="outline"
-                    value={groupBy}
-                    onValueChange={(val) => {
-                      if (val) setGroupBy(val as PurchaseGroupBy);
-                    }}
-                  >
-                    {GROUP_OPTIONS.map((option) => (
-                      <ToggleGroupItem
-                        key={option.key}
-                        value={option.key}
-                        size="sm"
-                        testID={`purchases-group-by-${option.key}`}
-                        className="rounded-full px-3"
-                      >
-                        <ToggleGroupIcon as={option.icon} size={13} />
-                        <Text>{option.label}</Text>
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                </ScrollView>
-              </View>
+                  {GROUP_OPTIONS.map((option) => (
+                    <ToggleGroupItem
+                      key={option.key}
+                      value={option.key}
+                      size="sm"
+                      testID={`purchases-group-by-${option.key}`}
+                      className="rounded-full px-3"
+                    >
+                      <ToggleGroupIcon as={option.icon} size={13} />
+                      <Text>{option.label}</Text>
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              </ScrollView>
 
               {/* Barra Discreta de Limpeza de Filtros */}
               {hasActiveFilters ? (
                 <View className="flex-row items-center justify-between pt-0.5">
                   <Text variant="muted" className="text-xs">
-                    Exibindo {filteredPurchases.length} de {purchases.length} compras
+                    {filteredPurchases.length} de {purchases.length} compras
                   </Text>
                   <Pressable
                     onPress={handleResetFilters}
@@ -309,7 +283,7 @@ export default function PurchasesScreen() {
           renderItem={({ item: group }) => (
             <View className="gap-2.5">
               {/* Cabeçalho do Grupo */}
-              <View className="flex-row items-center justify-between px-1 pt-1">
+              <View className="flex-row items-center justify-between px-0.5">
                 <View className="min-w-0 flex-1 flex-row items-center gap-2 pr-2">
                   {group.accentColor ? (
                     <View
@@ -325,13 +299,13 @@ export default function PurchasesScreen() {
                       {group.subtitle}
                     </Text>
                   ) : null}
-                  <Badge variant="installment">
-                    <Text>{String(group.count)}</Text>
+                  <Badge variant="installment" className="px-2 py-0">
+                    <Text className="tabular-nums">{String(group.count)}</Text>
                   </Badge>
                 </View>
 
                 <Text variant="muted" className="shrink-0 font-sans-semibold text-xs tabular-nums">
-                  R$ {group.totalAmount.toFixed(2).replace(".", ",")}
+                  {formatBRL(group.totalAmount)}
                 </Text>
               </View>
 
@@ -350,6 +324,13 @@ export default function PurchasesScreen() {
           )}
         />
       )}
+
+      <FloatingActionButton
+        label="Compra"
+        accessibilityLabel="Nova Compra"
+        testID="purchases-fab-new"
+        onPress={handleOpenCreate}
+      />
     </View>
   );
 }

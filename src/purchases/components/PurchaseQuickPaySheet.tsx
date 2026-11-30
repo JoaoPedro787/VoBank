@@ -9,6 +9,7 @@ import { Icon } from "@/shared/components/ui/icon";
 import { Separator } from "@/shared/components/ui/separator";
 import { Text } from "@/shared/components/ui/text";
 import { OWNER_COLOR, THEME } from "@/shared/constants/colors";
+import { formatBRL } from "@/shared/utils/currency";
 import { hapticFeedback } from "@/shared/utils/haptics";
 import { showToast } from "@/shared/utils/toast";
 import { InstallmentSplitClient, PurchaseClient } from "../types/purchases.types";
@@ -20,11 +21,6 @@ export interface PurchaseQuickPaySheetProps {
   onClose: () => void;
   onToggleSplitPaid: (splitId: string, isPaid: boolean) => Promise<InstallmentSplitClient>;
   onEditPurchase: (purchase: PurchaseClient) => void;
-}
-
-function formatBRL(value: number | string): string {
-  const num = Number(value) || 0;
-  return `R$ ${num.toFixed(2).replace(".", ",")}`;
 }
 
 function buildPurchaseSubtitle(purchase: PurchaseClient): string {
@@ -217,9 +213,9 @@ export function PurchaseQuickPaySheet({
               return (
                 <View
                   key={inst.id}
-                  className="gap-2.5 rounded-2xl border border-border bg-card p-3.5"
+                  className="overflow-hidden rounded-2xl border border-border bg-card"
                 >
-                  <View className="flex-row items-center justify-between">
+                  <View className="flex-row items-center justify-between border-b border-border bg-secondary/50 px-4 py-2.5">
                     <Text variant="muted" className="font-sans-bold text-xs">
                       Parcela {inst.installmentNumber}/{totalInstallments} • Venc. {dueLabel}
                     </Text>
@@ -228,43 +224,43 @@ export function PurchaseQuickPaySheet({
                     </Text>
                   </View>
 
-                  <Separator />
-
-                  <View className="gap-2">
-                    {splits.map((split) => {
+                  <View>
+                    {splits.map((split, splitIdx) => {
                       const personName = split.person?.name ?? "Você (Titular)";
                       const personColor = split.person?.color ?? OWNER_COLOR;
 
                       return (
-                        <Pressable
-                          key={split.id}
-                          onPress={() => handleToggleSplit(split)}
-                          disabled={togglingSplitIds.includes(split.id)}
-                          accessibilityRole="button"
-                          accessibilityLabel={`${personName}, parcela ${inst.installmentNumber}, ${split.isPaid ? "Pago" : isPastDue ? "Vencido" : "Pendente"}`}
-                          testID={`quick-pay-split-${split.id}`}
-                          className="flex-row items-center justify-between gap-2 rounded-xl border border-border bg-background/60 px-3 py-2.5 active:scale-[0.99] active:opacity-80"
-                        >
-                          <View className="min-w-0 flex-1 flex-row items-center gap-2">
-                            <View
-                              className="h-2.5 w-2.5 shrink-0 rounded-full"
-                              style={{ backgroundColor: personColor }}
-                            />
-                            <Text
-                              numberOfLines={1}
-                              className="flex-1 font-sans-semibold text-sm text-foreground"
-                            >
-                              {personName}
-                            </Text>
-                          </View>
+                        <React.Fragment key={split.id}>
+                          {splitIdx > 0 ? <Separator /> : null}
+                          <Pressable
+                            onPress={() => handleToggleSplit(split)}
+                            disabled={togglingSplitIds.includes(split.id)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`${personName}, parcela ${inst.installmentNumber}, ${split.isPaid ? "Pago" : isPastDue ? "Vencido" : "Pendente"}`}
+                            testID={`quick-pay-split-${split.id}`}
+                            className="flex-row items-center justify-between gap-2 px-4 py-3 active:bg-secondary/60"
+                          >
+                            <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
+                              <View
+                                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: personColor }}
+                              />
+                              <Text
+                                numberOfLines={1}
+                                className="flex-1 font-sans-semibold text-sm text-foreground"
+                              >
+                                {personName}
+                              </Text>
+                            </View>
 
-                          <View className="shrink-0 flex-row items-center gap-2">
-                            <Text className="font-heading text-xs text-foreground tabular-nums">
-                              {formatBRL(split.amount)}
-                            </Text>
-                            {renderStatusPill(split, isPastDue)}
-                          </View>
-                        </Pressable>
+                            <View className="shrink-0 flex-row items-center gap-2.5">
+                              <Text className="font-heading text-xs text-foreground tabular-nums">
+                                {formatBRL(split.amount)}
+                              </Text>
+                              {renderStatusPill(split, isPastDue)}
+                            </View>
+                          </Pressable>
+                        </React.Fragment>
                       );
                     })}
                   </View>

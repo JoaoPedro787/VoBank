@@ -27,6 +27,7 @@ import { Separator } from "@/shared/components/ui/separator";
 import { Text } from "@/shared/components/ui/text";
 import { ToggleGroup, ToggleGroupIcon, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { cn } from "@/shared/lib/utils";
+import { formatBRL } from "@/shared/utils/currency";
 import { calculateInstallmentDates } from "@/shared/utils/invoice-cycle";
 import {
   calculatePurchaseSplitsAndInstallments,
@@ -278,20 +279,30 @@ export function NewPurchaseForm({ cards, people, onSave, onCancel }: NewPurchase
           </Alert>
         ) : null}
 
-        {/* Descrição e Valor */}
+        {/* Valor em destaque no topo */}
+        <View className="rounded-2xl border border-border bg-card px-4 py-3.5">
+          <Label className="text-xs text-muted-foreground">Valor Total (R$)</Label>
+          <View className="mt-1 flex-row items-center gap-2">
+            <Text className="font-heading text-2xl text-muted-foreground">R$</Text>
+            <Input
+              placeholder="0,00"
+              keyboardType="decimal-pad"
+              value={amountStr}
+              onChangeText={setAmountStr}
+              accessibilityLabel="Valor Total (R$)"
+              textAlignVertical="center"
+              style={{ includeFontPadding: false }}
+              className="h-14 flex-1 border-0 bg-transparent px-0 py-1 font-heading-extrabold text-3xl tracking-tight text-foreground tabular-nums"
+            />
+          </View>
+        </View>
+
+        {/* Descrição */}
         <FormField
           label="Descrição da Compra"
           placeholder="Ex: Supermercado, Cinema, Notebook..."
           value={description}
           onChangeText={setDescription}
-        />
-
-        <FormField
-          label="Valor Total (R$)"
-          placeholder="0,00"
-          keyboardType="decimal-pad"
-          value={amountStr}
-          onChangeText={setAmountStr}
         />
 
         {/* Data da Compra (Opcional) */}
@@ -591,7 +602,7 @@ export function NewPurchaseForm({ cards, people, onSave, onCancel }: NewPurchase
                     </Text>
                   </View>
                   <Text className="font-heading text-xs text-foreground tabular-nums">
-                    R$ {inst.amount.toFixed(2)}
+                    {formatBRL(inst.amount)}
                   </Text>
                 </View>
               );
