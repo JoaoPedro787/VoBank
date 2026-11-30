@@ -3,11 +3,18 @@ import { InMemoryPurchasesRepository } from "../repositories/in-memory-purchases
 import { InMemoryCreditCardsRepository } from "../../credit-cards/repositories/in-memory-credit-cards.repository";
 import { InMemoryPeopleRepository } from "../../people/repositories/in-memory-people.repository";
 import { NotFoundError, BadRequestError } from "../../shared/errors/app-error";
+import {
+  createLogger,
+  createMemoryTransport,
+  LOG_EVENTS,
+  MemoryTransportHandle,
+} from "../../shared/logger";
 
 describe("PurchasesService (Isolated In-Memory Unit Tests)", () => {
   let purchasesRepo: InMemoryPurchasesRepository;
   let cardsRepo: InMemoryCreditCardsRepository;
   let peopleRepo: InMemoryPeopleRepository;
+  let memory: MemoryTransportHandle;
   let purchasesService: PurchasesService;
 
   const userId = "11111111-1111-4111-a111-111111111111";
@@ -43,7 +50,17 @@ describe("PurchasesService (Isolated In-Memory Unit Tests)", () => {
     purchasesRepo.setCards(cardsRepo.getAll());
     purchasesRepo.setPeople(peopleRepo.getAll());
 
-    purchasesService = new PurchasesService(purchasesRepo, cardsRepo, peopleRepo);
+    memory = createMemoryTransport();
+    purchasesService = new PurchasesService(
+      purchasesRepo,
+      cardsRepo,
+      peopleRepo,
+      createLogger({
+        level: "debug",
+        transport: memory.transport,
+        context: { feature: "purchases" },
+      }),
+    );
   });
 
   describe("createPurchase", () => {
@@ -647,6 +664,36 @@ describe("PurchasesService (Isolated In-Memory Unit Tests)", () => {
       await purchasesService.deletePurchase(created.id, userId);
 
       await expect(purchasesService.getPurchase(created.id, userId)).rejects.toThrow(NotFoundError);
+    });
+  });
+
+  describe("structured logging", () => {
+    it("should log purchase lifecycle and installment toggle without exposing amounts or descriptions", async () => {
+      const created = await purchasesService.createPurchase(userId, {
+        description: "Segredo Supermercado",
+        totalAmount: 300,
+        purchaseDate: new Date(Date.UTC(2025, 4, 10)),
+        paymentMethod: "credit",
+        creditCardId: sampleCardId,
+        totalInstallments: 2,
+      });
+
+      await purchasesService.updatePurchase(created.id, userId, { description: "Atualizada" });
+      const firstSplitId = created.installments[0].splits[0].id;
+      await purchasesService.toggleSplitPaid(firstSplitId, userId, true);
+      await purchasesService.deletePurchase(created.id, userId);
+
+      expect(memory.entries.map((e) => e.event)).toEqual([
+        LOG_EVENTS.PURCHASE_CREATED,
+        LOG_EVENTS.PURCHASE_UPDATED,
+        LOG_EVENTS.INSTALLMENT_TOGGLED,
+        LOG_EVENTS.PURCHASE_DELETED,
+      ]);
+
+      const serializedLogs = JSON.stringify(memory.entries);
+      expect(serializedLogs).not.toContain("Segredo Supermercado");
+      expect(serializedLogs).not.toContain("300");
+      expect(memory.entries[2].data).toEqual({ splitId: firstSplitId, isPaid: true });
     });
   });
 });

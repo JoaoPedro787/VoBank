@@ -1,6 +1,7 @@
 import { getAuthUser, requireAuth } from "../middleware/auth.middleware";
 import { signToken } from "../utils/jwt";
 import { UnauthorizedError } from "../../shared/errors/app-error";
+import { createLogger, createMemoryTransport, LOG_EVENTS } from "../../shared/logger";
 
 describe("Auth Middleware (TDD Unit Tests)", () => {
   const validPayload = { userId: "user-123", email: "user@example.com" };
@@ -64,11 +65,21 @@ describe("Auth Middleware (TDD Unit Tests)", () => {
       expect(() => requireAuth(request)).toThrow("Token de autenticação ausente ou inválido");
     });
 
-    it("should throw UnauthorizedError when token is invalid", () => {
+    it("should throw UnauthorizedError and log AUTH_TOKEN_INVALID when token is invalid", () => {
+      const memory = createMemoryTransport();
+      const testLogger = createLogger({
+        level: "debug",
+        transport: memory.transport,
+        context: { feature: "auth" },
+      });
       const request = new Request("http://localhost:8081/test", {
         headers: { Authorization: "Bearer bad-token" },
       });
-      expect(() => requireAuth(request)).toThrow(UnauthorizedError);
+      expect(() => requireAuth(request, testLogger)).toThrow(UnauthorizedError);
+      expect(memory.entries).toHaveLength(1);
+      expect(memory.entries[0].level).toBe("warn");
+      expect(memory.entries[0].event).toBe(LOG_EVENTS.AUTH_TOKEN_INVALID);
+      expect(memory.entries[0].data).toEqual({ reason: "invalid_token" });
     });
   });
 });

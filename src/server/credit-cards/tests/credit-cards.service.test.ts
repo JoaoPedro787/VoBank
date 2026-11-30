@@ -1,16 +1,31 @@
 import { CreditCardsService } from "../services/credit-cards.service";
 import { InMemoryCreditCardsRepository } from "../repositories/in-memory-credit-cards.repository";
 import { NotFoundError } from "../../shared/errors/app-error";
+import {
+  createLogger,
+  createMemoryTransport,
+  LOG_EVENTS,
+  MemoryTransportHandle,
+} from "../../shared/logger";
 
 describe("CreditCardsService (In-Memory TDD)", () => {
   let cardsRepo: InMemoryCreditCardsRepository;
+  let memory: MemoryTransportHandle;
   let cardsService: CreditCardsService;
   const userId = "user-123";
   const otherUserId = "user-456";
 
   beforeEach(() => {
     cardsRepo = new InMemoryCreditCardsRepository();
-    cardsService = new CreditCardsService(cardsRepo);
+    memory = createMemoryTransport();
+    cardsService = new CreditCardsService(
+      cardsRepo,
+      createLogger({
+        level: "debug",
+        transport: memory.transport,
+        context: { feature: "credit-cards" },
+      }),
+    );
   });
 
   describe("createCard", () => {
@@ -201,6 +216,27 @@ describe("CreditCardsService (In-Memory TDD)", () => {
 
     it("should throw NotFoundError when deleting non-existent card", async () => {
       await expect(cardsService.deleteCard("non-existent", userId)).rejects.toThrow(NotFoundError);
+    });
+  });
+
+  describe("structured logging", () => {
+    it("should emit CARD_CREATED, CARD_UPDATED and CARD_DELETED logs", async () => {
+      const created = await cardsService.createCard(userId, {
+        name: "Nubank",
+        color: "#8A05BE",
+        closingDay: 25,
+        dueDay: 5,
+      });
+      await cardsService.updateCard(created.id, userId, { name: "Nubank Plus" });
+      await cardsService.deleteCard(created.id, userId);
+
+      expect(memory.entries.map((e) => e.event)).toEqual([
+        LOG_EVENTS.CARD_CREATED,
+        LOG_EVENTS.CARD_UPDATED,
+        LOG_EVENTS.CARD_DELETED,
+      ]);
+      expect(memory.entries[0].context).toEqual({ feature: "credit-cards", userId });
+      expect(memory.entries[0].data).toEqual({ cardId: created.id });
     });
   });
 });
