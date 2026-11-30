@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import { CalendarBlank, Check, WarningCircle } from "phosphor-react-native";
+import { Check, WarningCircle } from "phosphor-react-native";
+import { CreditCardVisual } from "@/credit-cards/components/CreditCardVisual";
 import { FormField } from "@/shared/components/FormField";
 import { ModalSheet } from "@/shared/components/ModalSheet";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
@@ -96,49 +97,15 @@ export function CreditCardForm({ cardToEdit, onSave, onCancel }: CreditCardFormP
     <>
       <ModalSheet.Body>
         {/* Preview do Cartão */}
-        <View
-          className="relative h-44 w-full justify-between overflow-hidden rounded-3xl border border-white/25 p-5"
-          style={{ backgroundColor: color }}
-        >
-          <View className="absolute left-0 right-0 top-0 h-20 rounded-t-3xl bg-white/10" />
-
-          <View className="z-10 flex-row items-start justify-between">
-            <View>
-              <Text className="font-heading text-lg tracking-wide text-white">
-                {name.trim() || "Nome do Cartão"}
-              </Text>
-              <View className="mt-2 h-6 w-9 justify-center rounded-md border border-white/30 bg-white/20 px-1">
-                <View className="my-0.5 h-[1px] w-full bg-white/30" />
-                <View className="my-0.5 h-[1px] w-full bg-white/30" />
-              </View>
-            </View>
-            <View className="rounded-full border border-white/20 bg-black/25 px-2.5 py-1">
-              <Text className="font-sans-bold text-xs uppercase tracking-wider text-white">
-                {flag}
-              </Text>
-            </View>
-          </View>
-
-          <View className="z-10 flex-row items-end justify-between border-t border-white/20 pt-2">
-            <View className="flex-row items-center gap-1.5">
-              <Icon as={CalendarBlank} size={14} className="text-white" />
-              <View>
-                <Text className="font-sans-medium text-[10px] text-white/75">
-                  Fechamento / Vencimento
-                </Text>
-                <Text className="font-sans-bold text-xs text-white">
-                  Dia {closingDay || "--"} / Dia {dueDay || "--"}
-                </Text>
-              </View>
-            </View>
-            {limit ? (
-              <View className="items-end">
-                <Text className="font-sans-medium text-[10px] text-white/75">Limite</Text>
-                <Text className="font-heading text-xs text-white tabular-nums">R$ {limit}</Text>
-              </View>
-            ) : null}
-          </View>
-        </View>
+        <CreditCardVisual
+          name={name}
+          flag={flag}
+          color={color}
+          closingDay={closingDay}
+          dueDay={dueDay}
+          limit={limit}
+          compact
+        />
 
         {error ? (
           <Alert variant="destructive" icon={WarningCircle}>
@@ -234,11 +201,11 @@ export function CreditCardForm({ cardToEdit, onSave, onCancel }: CreditCardFormP
 
       <ModalSheet.Footer>
         {onCancel ? (
-          <Button variant="secondary" onPress={onCancel} disabled={isSubmitting}>
+          <Button variant="secondary" className="flex-1" onPress={onCancel} disabled={isSubmitting}>
             <Text>Cancelar</Text>
           </Button>
         ) : null}
-        <Button variant="default" loading={isSubmitting} onPress={handleSubmit}>
+        <Button variant="default" className="flex-1" loading={isSubmitting} onPress={handleSubmit}>
           <Text>{cardToEdit ? "Salvar Alterações" : "Criar Cartão"}</Text>
         </Button>
       </ModalSheet.Footer>
