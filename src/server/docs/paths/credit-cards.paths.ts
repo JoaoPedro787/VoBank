@@ -1,5 +1,12 @@
 import { OpenApiOperation, OpenApiPathItem } from "../types";
-import { bearerSecurity, defaultErrorResponses, idPathParameter } from "./shared";
+import {
+  bearerSecurity,
+  conditionalGetResponses,
+  defaultErrorResponses,
+  etagResponseHeaders,
+  idPathParameter,
+  ifNoneMatchHeaderParameter,
+} from "./shared";
 
 const cardIdParam = idPathParameter("UUID do cartão de crédito");
 
@@ -39,9 +46,11 @@ export const creditCardsPaths: Record<string, OpenApiPathItem> = {
       summary: "Listar cartões de crédito",
       operationId: "listCreditCards",
       security: bearerSecurity,
+      parameters: [ifNoneMatchHeaderParameter],
       responses: {
         "200": {
           description: "Lista de cartões de crédito do usuário",
+          headers: etagResponseHeaders,
           content: {
             "application/json": {
               schema: {
@@ -51,6 +60,7 @@ export const creditCardsPaths: Record<string, OpenApiPathItem> = {
             },
           },
         },
+        ...conditionalGetResponses,
         ...defaultErrorResponses,
       },
     },
@@ -87,16 +97,18 @@ export const creditCardsPaths: Record<string, OpenApiPathItem> = {
       summary: "Buscar cartão por ID",
       operationId: "getCreditCard",
       security: bearerSecurity,
-      parameters: [cardIdParam],
+      parameters: [cardIdParam, ifNoneMatchHeaderParameter],
       responses: {
         "200": {
           description: "Dados do cartão de crédito",
+          headers: etagResponseHeaders,
           content: {
             "application/json": {
               schema: { $ref: "#/components/schemas/CreditCardResponse" },
             },
           },
         },
+        ...conditionalGetResponses,
         "404": { $ref: "#/components/responses/NotFound" },
         ...defaultErrorResponses,
       },

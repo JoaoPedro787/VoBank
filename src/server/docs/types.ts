@@ -50,8 +50,14 @@ export interface OpenApiRequestBody {
   content: Record<string, OpenApiMediaType>;
 }
 
+export interface OpenApiHeader {
+  description?: string;
+  schema: OpenApiSchema | OpenApiReference;
+}
+
 export interface OpenApiResponse {
   description: string;
+  headers?: Record<string, OpenApiHeader>;
   content?: Record<string, OpenApiMediaType>;
 }
 
