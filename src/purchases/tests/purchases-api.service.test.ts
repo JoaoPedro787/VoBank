@@ -1,3 +1,4 @@
+import { clearApiEtagCache, configureApiAuth, resetApiAuth } from "@/shared/lib/api-client";
 import { purchasesApiService } from "../services/purchases-api.service";
 
 describe("purchasesApiService", () => {
@@ -5,10 +6,14 @@ describe("purchasesApiService", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    clearApiEtagCache();
+    configureApiAuth({ getToken: () => "fake-token" });
   });
 
   afterEach(() => {
     global.fetch = originalFetch;
+    clearApiEtagCache();
+    resetApiAuth();
   });
 
   it("should list purchases successfully", async () => {
@@ -26,15 +31,17 @@ describe("purchasesApiService", () => {
 
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
+      status: 200,
+      headers: new Headers(),
       json: async () => mockPurchases,
-    } as Response);
+    } as unknown as Response);
 
-    const result = await purchasesApiService.list("fake-token");
+    const result = await purchasesApiService.list();
     expect(result).toEqual(mockPurchases);
     expect(global.fetch).toHaveBeenCalledWith(
       expect.stringContaining("/api/purchases"),
       expect.objectContaining({
-        headers: { Authorization: "Bearer fake-token" },
+        headers: expect.objectContaining({ Authorization: "Bearer fake-token" }),
       }),
     );
   });
@@ -42,10 +49,12 @@ describe("purchasesApiService", () => {
   it("should list purchases with query filter parameters", async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
+      status: 200,
+      headers: new Headers(),
       json: async () => [],
-    } as Response);
+    } as unknown as Response);
 
-    await purchasesApiService.list("fake-token", {
+    await purchasesApiService.list({
       month: 3,
       year: 2026,
       creditCardId: "c1",
@@ -58,7 +67,7 @@ describe("purchasesApiService", () => {
         /\/api\/purchases\?month=3&year=2026&creditCardId=c1&personId=p1&search=mercado/,
       ),
       expect.objectContaining({
-        headers: { Authorization: "Bearer fake-token" },
+        headers: expect.objectContaining({ Authorization: "Bearer fake-token" }),
       }),
     );
   });
@@ -75,10 +84,12 @@ describe("purchasesApiService", () => {
 
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
+      status: 201,
+      headers: new Headers(),
       json: async () => mockCreated,
-    } as Response);
+    } as unknown as Response);
 
-    const result = await purchasesApiService.create("fake-token", {
+    const result = await purchasesApiService.create({
       description: "Notebook",
       totalAmount: 3000,
       purchaseDate: new Date(),
@@ -102,10 +113,12 @@ describe("purchasesApiService", () => {
 
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
+      status: 200,
+      headers: new Headers(),
       json: async () => mockUpdated,
-    } as Response);
+    } as unknown as Response);
 
-    const result = await purchasesApiService.update("fake-token", "p1", {
+    const result = await purchasesApiService.update("p1", {
       description: "Notebook Gamer",
       purchaseDate: new Date("2025-05-15T12:00:00Z"),
     });
@@ -115,10 +128,10 @@ describe("purchasesApiService", () => {
       expect.stringContaining("/api/purchases/p1"),
       expect.objectContaining({
         method: "PUT",
-        headers: {
+        headers: expect.objectContaining({
           Authorization: "Bearer fake-token",
           "Content-Type": "application/json",
-        },
+        }),
       }),
     );
   });
@@ -134,10 +147,12 @@ describe("purchasesApiService", () => {
 
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
+      status: 200,
+      headers: new Headers(),
       json: async () => mockUpdatedSplit,
-    } as Response);
+    } as unknown as Response);
 
-    const result = await purchasesApiService.toggleSplitPaid("fake-token", "s1", true);
+    const result = await purchasesApiService.toggleSplitPaid("s1", true);
     expect(result).toEqual(mockUpdatedSplit);
     expect(global.fetch).toHaveBeenCalledWith(
       expect.stringContaining("/api/installments/s1/toggle-paid"),
@@ -151,11 +166,13 @@ describe("purchasesApiService", () => {
   it("should throw error when API returns failure", async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: false,
+      status: 400,
+      headers: new Headers(),
       json: async () => ({ error: "Erro de validação" }),
-    } as Response);
+    } as unknown as Response);
 
     await expect(
-      purchasesApiService.create("fake-token", {
+      purchasesApiService.create({
         description: "Falha",
         totalAmount: 10,
         purchaseDate: new Date(),

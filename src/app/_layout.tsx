@@ -12,6 +12,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Toaster } from "sonner-native";
 import { AuthProvider } from "@/auth/hooks/use-auth";
 import { notificationService } from "@/notifications/services/notification.service";
+import { QueryProvider } from "@/shared/providers/QueryProvider";
 import { DarkNavTheme, LightNavTheme, THEME } from "@/shared/constants/theme";
 import { useNavigationTransitions } from "@/shared/hooks/useNavigationTransitions";
 import { useTheme } from "@/shared/hooks/useTheme";
@@ -62,52 +63,53 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <IconContext.Provider value={{ weight: "regular" }}>
-          <AuthProvider>
-            <ThemeProvider value={isDark ? DarkNavTheme : LightNavTheme}>
-              <StatusBar style={isDark ? "light" : "dark"} />
-              <Stack screenOptions={stackScreenOptions}>
-                <Stack.Screen name="index" options={{ headerShown: false }} />
-                <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                <Stack.Screen
-                  name="(modals)"
-                  options={{
-                    presentation: "formSheet",
-                    sheetAllowedDetents: [0.6, 0.9],
-                    sheetGrabberVisible: true,
-                    sheetCornerRadius: 24,
-                    headerShown: false,
+          <QueryProvider>
+            <AuthProvider>
+              <ThemeProvider value={isDark ? DarkNavTheme : LightNavTheme}>
+                <StatusBar style={isDark ? "light" : "dark"} />
+                <Stack screenOptions={stackScreenOptions}>
+                  <Stack.Screen name="index" options={{ headerShown: false }} />
+                  <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                  <Stack.Screen
+                    name="(modals)"
+                    options={{
+                      presentation: "transparentModal",
+                      animation: "none",
+                      headerShown: false,
+                      contentStyle: { backgroundColor: "transparent" },
+                    }}
+                  />
+                </Stack>
+                <Toaster
+                  position="top-center"
+                  theme={isDark ? "dark" : "light"}
+                  icons={{
+                    success: <CheckCircle size={18} color={theme.success} weight="regular" />,
+                    error: <WarningCircle size={18} color={theme.destructive} weight="regular" />,
+                    warning: <Warning size={18} color={theme.warning} weight="regular" />,
+                  }}
+                  toastOptions={{
+                    style: {
+                      backgroundColor: theme.popover,
+                      borderColor: theme.border,
+                      borderWidth: 1,
+                      borderRadius: 14,
+                    },
+                    titleStyle: {
+                      color: theme.foreground,
+                      fontFamily: "Switzer-Medium",
+                    },
+                    descriptionStyle: {
+                      color: theme.mutedForeground,
+                      fontFamily: "Switzer-Regular",
+                    },
                   }}
                 />
-              </Stack>
-              <Toaster
-                position="top-center"
-                theme={isDark ? "dark" : "light"}
-                icons={{
-                  success: <CheckCircle size={18} color={theme.success} weight="regular" />,
-                  error: <WarningCircle size={18} color={theme.destructive} weight="regular" />,
-                  warning: <Warning size={18} color={theme.warning} weight="regular" />,
-                }}
-                toastOptions={{
-                  style: {
-                    backgroundColor: theme.popover,
-                    borderColor: theme.border,
-                    borderWidth: 1,
-                    borderRadius: 14,
-                  },
-                  titleStyle: {
-                    color: theme.foreground,
-                    fontFamily: "Switzer-Medium",
-                  },
-                  descriptionStyle: {
-                    color: theme.mutedForeground,
-                    fontFamily: "Switzer-Regular",
-                  },
-                }}
-              />
-              <PortalHost />
-            </ThemeProvider>
-          </AuthProvider>
+                <PortalHost />
+              </ThemeProvider>
+            </AuthProvider>
+          </QueryProvider>
         </IconContext.Provider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

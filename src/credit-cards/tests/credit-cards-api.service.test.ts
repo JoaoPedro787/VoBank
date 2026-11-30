@@ -1,3 +1,4 @@
+import { clearApiEtagCache, configureApiAuth, resetApiAuth } from "@/shared/lib/api-client";
 import { creditCardsApiService } from "../services/credit-cards-api.service";
 
 describe("creditCardsApiService", () => {
@@ -5,10 +6,14 @@ describe("creditCardsApiService", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    clearApiEtagCache();
+    configureApiAuth({ getToken: () => "fake-token" });
   });
 
   afterEach(() => {
     global.fetch = originalFetch;
+    clearApiEtagCache();
+    resetApiAuth();
   });
 
   it("should list credit cards successfully", async () => {
@@ -26,15 +31,17 @@ describe("creditCardsApiService", () => {
 
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
+      status: 200,
+      headers: new Headers(),
       json: async () => mockCards,
-    } as Response);
+    } as unknown as Response);
 
-    const result = await creditCardsApiService.list("fake-token");
+    const result = await creditCardsApiService.list();
     expect(result).toEqual(mockCards);
     expect(global.fetch).toHaveBeenCalledWith(
       expect.stringContaining("/api/cards"),
       expect.objectContaining({
-        headers: { Authorization: "Bearer fake-token" },
+        headers: expect.objectContaining({ Authorization: "Bearer fake-token" }),
       }),
     );
   });
@@ -52,10 +59,12 @@ describe("creditCardsApiService", () => {
 
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
+      status: 201,
+      headers: new Headers(),
       json: async () => newCard,
-    } as Response);
+    } as unknown as Response);
 
-    const result = await creditCardsApiService.create("fake-token", {
+    const result = await creditCardsApiService.create({
       name: "Nubank",
       flag: "Mastercard",
       color: "#8A05BE",
@@ -69,11 +78,13 @@ describe("creditCardsApiService", () => {
   it("should throw error when create fails", async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: false,
+      status: 400,
+      headers: new Headers(),
       json: async () => ({ error: "Erro ao criar cartão" }),
-    } as Response);
+    } as unknown as Response);
 
     await expect(
-      creditCardsApiService.create("fake-token", {
+      creditCardsApiService.create({
         name: "",
         color: "#8A05BE",
         closingDay: 25,
@@ -95,10 +106,12 @@ describe("creditCardsApiService", () => {
 
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
+      status: 200,
+      headers: new Headers(),
       json: async () => updated,
-    } as Response);
+    } as unknown as Response);
 
-    const result = await creditCardsApiService.update("fake-token", "1", {
+    const result = await creditCardsApiService.update("1", {
       name: "Nubank Gold",
       closingDay: 28,
       dueDay: 8,
@@ -110,9 +123,11 @@ describe("creditCardsApiService", () => {
   it("should delete a credit card successfully", async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
+      status: 200,
+      headers: new Headers(),
       json: async () => ({ message: "Cartão removido com sucesso" }),
-    } as Response);
+    } as unknown as Response);
 
-    await expect(creditCardsApiService.delete("fake-token", "1")).resolves.toBeUndefined();
+    await expect(creditCardsApiService.delete("1")).resolves.toBeUndefined();
   });
 });

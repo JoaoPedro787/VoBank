@@ -14,6 +14,7 @@ import {
 import { ICreditCardsRepository } from "../../credit-cards/repositories/credit-cards.repository.interface";
 import { IPeopleRepository } from "../../people/repositories/people.repository.interface";
 import { NotFoundError, BadRequestError } from "../../shared/errors/app-error";
+import { LOG_EVENTS, Logger, logger } from "../../shared/logger";
 import {
   calculateInstallmentDates,
   InstallmentDateResult,
@@ -25,6 +26,7 @@ export class PurchasesService {
     private purchasesRepo: IPurchasesRepository,
     private cardsRepo: ICreditCardsRepository,
     private peopleRepo: IPeopleRepository,
+    private log: Logger = logger.child({ feature: "purchases" }),
   ) {}
 
   async createPurchase(userId: string, input: CreatePurchaseInput): Promise<PurchaseWithRelations> {
@@ -77,7 +79,7 @@ export class PurchasesService {
     });
 
     // 3. Persistir compra, parcelas e rateios
-    return await this.purchasesRepo.createPurchaseWithInstallments({
+    const created = await this.purchasesRepo.createPurchaseWithInstallments({
       purchase: {
         userId,
         creditCardId: validated.paymentMethod === "credit" ? validated.creditCardId : null,
@@ -104,6 +106,16 @@ export class PurchasesService {
         })),
       })),
     });
+
+    this.log.child({ userId }).info(LOG_EVENTS.PURCHASE_CREATED, "Purchase created", {
+      data: {
+        purchaseId: created.id,
+        paymentMethod: validated.paymentMethod,
+        totalInstallments: validated.totalInstallments,
+      },
+    });
+
+    return created;
   }
 
   async updatePurchase(
@@ -289,6 +301,10 @@ export class PurchasesService {
       throw new NotFoundError("Compra não encontrada");
     }
 
+    this.log.child({ userId }).info(LOG_EVENTS.PURCHASE_UPDATED, "Purchase updated", {
+      data: { purchaseId: updated.id },
+    });
+
     return updated;
   }
 
@@ -313,6 +329,10 @@ export class PurchasesService {
     if (!deleted) {
       throw new NotFoundError("Compra não encontrada");
     }
+
+    this.log.child({ userId }).info(LOG_EVENTS.PURCHASE_DELETED, "Purchase deleted", {
+      data: { purchaseId: id },
+    });
   }
 
   async toggleSplitPaid(
@@ -334,6 +354,12 @@ export class PurchasesService {
     if (!updated) {
       throw new NotFoundError("Falha ao atualizar status da parcela");
     }
+
+    this.log
+      .child({ userId })
+      .info(LOG_EVENTS.INSTALLMENT_TOGGLED, "Installment split payment status updated", {
+        data: { splitId, isPaid },
+      });
 
     return updated;
   }

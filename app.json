@@ -11,6 +11,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.vobank.app",
       "adaptiveIcon": {
         "backgroundColor": "#022C22",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

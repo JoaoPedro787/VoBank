@@ -1,5 +1,12 @@
 import { OpenApiOperation, OpenApiPathItem } from "../types";
-import { bearerSecurity, defaultErrorResponses, idPathParameter } from "./shared";
+import {
+  bearerSecurity,
+  conditionalGetResponses,
+  defaultErrorResponses,
+  etagResponseHeaders,
+  idPathParameter,
+  ifNoneMatchHeaderParameter,
+} from "./shared";
 
 const personIdParam = idPathParameter("UUID da pessoa");
 
@@ -39,9 +46,11 @@ export const peoplePaths: Record<string, OpenApiPathItem> = {
       summary: "Listar pessoas do usuário",
       operationId: "listPeople",
       security: bearerSecurity,
+      parameters: [ifNoneMatchHeaderParameter],
       responses: {
         "200": {
           description: "Lista de pessoas cadastradas",
+          headers: etagResponseHeaders,
           content: {
             "application/json": {
               schema: {
@@ -51,6 +60,7 @@ export const peoplePaths: Record<string, OpenApiPathItem> = {
             },
           },
         },
+        ...conditionalGetResponses,
         ...defaultErrorResponses,
       },
     },
@@ -87,16 +97,18 @@ export const peoplePaths: Record<string, OpenApiPathItem> = {
       summary: "Buscar pessoa por ID",
       operationId: "getPerson",
       security: bearerSecurity,
-      parameters: [personIdParam],
+      parameters: [personIdParam, ifNoneMatchHeaderParameter],
       responses: {
         "200": {
           description: "Dados da pessoa",
+          headers: etagResponseHeaders,
           content: {
             "application/json": {
               schema: { $ref: "#/components/schemas/PersonResponse" },
             },
           },
         },
+        ...conditionalGetResponses,
         "404": { $ref: "#/components/responses/NotFound" },
         ...defaultErrorResponses,
       },

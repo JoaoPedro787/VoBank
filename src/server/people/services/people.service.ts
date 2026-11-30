@@ -7,9 +7,13 @@ import {
   updatePersonSchema,
 } from "../schemas/people.schema";
 import { NotFoundError } from "../../shared/errors/app-error";
+import { LOG_EVENTS, Logger, logger } from "../../shared/logger";
 
 export class PeopleService {
-  constructor(private peopleRepo: IPeopleRepository) {}
+  constructor(
+    private peopleRepo: IPeopleRepository,
+    private log: Logger = logger.child({ feature: "people" }),
+  ) {}
 
   async listPeople(userId: string): Promise<PersonResponse[]> {
     const people = await this.peopleRepo.findByUserId(userId);
@@ -48,6 +52,10 @@ export class PeopleService {
       color: validated.color,
     });
 
+    this.log.child({ userId }).info(LOG_EVENTS.PERSON_CREATED, "Person created", {
+      data: { personId: created.id },
+    });
+
     return {
       id: created.id,
       userId: created.userId,
@@ -70,6 +78,10 @@ export class PeopleService {
       throw new NotFoundError("Pessoa não encontrada");
     }
 
+    this.log.child({ userId }).info(LOG_EVENTS.PERSON_UPDATED, "Person updated", {
+      data: { personId: updated.id },
+    });
+
     return {
       id: updated.id,
       userId: updated.userId,
@@ -85,5 +97,9 @@ export class PeopleService {
     if (!deleted) {
       throw new NotFoundError("Pessoa não encontrada");
     }
+
+    this.log.child({ userId }).info(LOG_EVENTS.PERSON_DELETED, "Person deleted", {
+      data: { personId: id },
+    });
   }
 }

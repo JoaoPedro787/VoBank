@@ -1,16 +1,27 @@
 import { PeopleService } from "../services/people.service";
 import { InMemoryPeopleRepository } from "../repositories/in-memory-people.repository";
 import { NotFoundError } from "../../shared/errors/app-error";
+import {
+  createLogger,
+  createMemoryTransport,
+  LOG_EVENTS,
+  MemoryTransportHandle,
+} from "../../shared/logger";
 
 describe("PeopleService (In-Memory TDD)", () => {
   let peopleRepo: InMemoryPeopleRepository;
+  let memory: MemoryTransportHandle;
   let peopleService: PeopleService;
   const userId = "user-123";
   const otherUserId = "user-456";
 
   beforeEach(() => {
     peopleRepo = new InMemoryPeopleRepository();
-    peopleService = new PeopleService(peopleRepo);
+    memory = createMemoryTransport();
+    peopleService = new PeopleService(
+      peopleRepo,
+      createLogger({ level: "debug", transport: memory.transport, context: { feature: "people" } }),
+    );
   });
 
   describe("createPerson", () => {
@@ -186,6 +197,25 @@ describe("PeopleService (In-Memory TDD)", () => {
       });
 
       await expect(peopleService.deletePerson(created.id, userId)).rejects.toThrow(NotFoundError);
+    });
+  });
+
+  describe("structured logging", () => {
+    it("should emit PERSON_CREATED, PERSON_UPDATED and PERSON_DELETED logs", async () => {
+      const created = await peopleService.createPerson(userId, {
+        name: "Lucas",
+        color: "#3B82F6",
+      });
+      await peopleService.updatePerson(created.id, userId, { name: "Lucas S." });
+      await peopleService.deletePerson(created.id, userId);
+
+      expect(memory.entries.map((e) => e.event)).toEqual([
+        LOG_EVENTS.PERSON_CREATED,
+        LOG_EVENTS.PERSON_UPDATED,
+        LOG_EVENTS.PERSON_DELETED,
+      ]);
+      expect(memory.entries[0].context).toEqual({ feature: "people", userId });
+      expect(memory.entries[0].data).toEqual({ personId: created.id });
     });
   });
 });

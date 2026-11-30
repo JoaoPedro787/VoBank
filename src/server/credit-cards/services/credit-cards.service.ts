@@ -8,9 +8,13 @@ import {
   updateCreditCardSchema,
 } from "../schemas/credit-cards.schema";
 import { NotFoundError } from "../../shared/errors/app-error";
+import { LOG_EVENTS, Logger, logger } from "../../shared/logger";
 
 export class CreditCardsService {
-  constructor(private cardsRepo: ICreditCardsRepository) {}
+  constructor(
+    private cardsRepo: ICreditCardsRepository,
+    private log: Logger = logger.child({ feature: "credit-cards" }),
+  ) {}
 
   async listCards(userId: string): Promise<CreditCardResponse[]> {
     const cards = await this.cardsRepo.findByUserId(userId);
@@ -61,6 +65,10 @@ export class CreditCardsService {
       limit: validated.limit != null ? String(validated.limit) : null,
     });
 
+    this.log.child({ userId }).info(LOG_EVENTS.CARD_CREATED, "Credit card created", {
+      data: { cardId: created.id },
+    });
+
     return {
       id: created.id,
       userId: created.userId,
@@ -98,6 +106,10 @@ export class CreditCardsService {
       throw new NotFoundError("Cartão não encontrado");
     }
 
+    this.log.child({ userId }).info(LOG_EVENTS.CARD_UPDATED, "Credit card updated", {
+      data: { cardId: updated.id },
+    });
+
     return {
       id: updated.id,
       userId: updated.userId,
@@ -117,5 +129,9 @@ export class CreditCardsService {
     if (!deleted) {
       throw new NotFoundError("Cartão não encontrado");
     }
+
+    this.log.child({ userId }).info(LOG_EVENTS.CARD_DELETED, "Credit card deleted", {
+      data: { cardId: id },
+    });
   }
 }

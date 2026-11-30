@@ -1,58 +1,26 @@
-import { getBaseApiUrl } from "@/shared/lib/api-config";
+import { apiClient } from "@/shared/lib/api-client";
 import { AuthResponse, UserProfile } from "../types/auth.types";
 import { RegisterUserInput, LoginUserInput } from "@/server/auth/schemas/auth.schema";
 
 export const authApiService = {
   async register(data: RegisterUserInput): Promise<AuthResponse> {
-    const baseUrl = getBaseApiUrl();
-    const response = await fetch(`${baseUrl}/api/auth/register`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
+    return apiClient.post<AuthResponse>("/api/auth/register", data, {
+      requiresAuth: false,
+      fallbackErrorMessage: "Falha ao registrar usuário",
     });
-
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.error || "Falha ao registrar usuário");
-    }
-
-    return result as AuthResponse;
   },
 
   async login(data: LoginUserInput): Promise<AuthResponse> {
-    const baseUrl = getBaseApiUrl();
-    const response = await fetch(`${baseUrl}/api/auth/login`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
+    return apiClient.post<AuthResponse>("/api/auth/login", data, {
+      requiresAuth: false,
+      fallbackErrorMessage: "Credenciais inválidas",
     });
-
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.error || "Credenciais inválidas");
-    }
-
-    return result as AuthResponse;
   },
 
-  async getMe(token: string): Promise<UserProfile> {
-    const baseUrl = getBaseApiUrl();
-    const response = await fetch(`${baseUrl}/api/auth/me`, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+  async getMe(signal?: AbortSignal): Promise<UserProfile> {
+    return apiClient.get<UserProfile>("/api/auth/me", {
+      signal,
+      fallbackErrorMessage: "Sessão expirada",
     });
-
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.error || "Sessão expirada");
-    }
-
-    return result as UserProfile;
   },
 };

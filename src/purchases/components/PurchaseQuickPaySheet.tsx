@@ -139,7 +139,7 @@ export function PurchaseQuickPaySheet({
   }
 
   return (
-    <ModalSheet testID="purchase-quick-pay-sheet">
+    <ModalSheet testID="purchase-quick-pay-sheet" onClose={onClose}>
       <ModalSheet.Header title={purchase.description} subtitle={buildPurchaseSubtitle(purchase)}>
         {paymentSummary ? (
           <View className="mt-2 flex-row items-center justify-between gap-2">

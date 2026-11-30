@@ -1,6 +1,6 @@
 import * as React from "react";
 import { FlatList, Pressable, RefreshControl, ScrollView, View } from "react-native";
-import { router, useFocusEffect } from "expo-router";
+import { router } from "expo-router";
 import {
   WarningCircle,
   Warning,
@@ -49,6 +49,7 @@ export default function HomeScreen() {
     null,
   );
   const [isConfirmingToggle, setIsConfirmingToggle] = React.useState(false);
+  const [isRefreshing, setIsRefreshing] = React.useState(false);
 
   const {
     month,
@@ -65,11 +66,14 @@ export default function HomeScreen() {
     toggleSplitPaid,
   } = useDashboard();
 
-  useFocusEffect(
-    React.useCallback(() => {
-      fetchDashboard(month, year);
-    }, [fetchDashboard, month, year]),
-  );
+  const handleRefresh = React.useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await fetchDashboard(month, year);
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [fetchDashboard, month, year]);
 
   const handleRequestToggleSplit = (item: DashboardSplitRow) => {
     void hapticFeedback.selection();
@@ -201,8 +205,8 @@ export default function HomeScreen() {
           }}
           refreshControl={
             <RefreshControl
-              refreshing={isLoading}
-              onRefresh={() => fetchDashboard(month, year)}
+              refreshing={isRefreshing}
+              onRefresh={handleRefresh}
               tintColor={theme.primary}
               colors={[theme.primary]}
             />

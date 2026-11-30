@@ -2,9 +2,16 @@ import { AuthService } from "../services/auth.service";
 import { IAuthRepository } from "../repositories/auth.repository.interface";
 import { User } from "../schemas/auth.schema";
 import { hashPassword } from "../utils/hash";
+import {
+  createLogger,
+  createMemoryTransport,
+  LOG_EVENTS,
+  MemoryTransportHandle,
+} from "../../shared/logger";
 
 describe("AuthService (TDD with Mocked Repository)", () => {
   let mockAuthRepo: jest.Mocked<IAuthRepository>;
+  let memory: MemoryTransportHandle;
   let authService: AuthService;
 
   beforeEach(() => {
@@ -13,7 +20,13 @@ describe("AuthService (TDD with Mocked Repository)", () => {
       findById: jest.fn(),
       create: jest.fn(),
     };
-    authService = new AuthService(mockAuthRepo);
+    memory = createMemoryTransport();
+    const testLogger = createLogger({
+      level: "debug",
+      transport: memory.transport,
+      context: { feature: "auth" },
+    });
+    authService = new AuthService(mockAuthRepo, testLogger);
   });
 
   describe("register", () => {
@@ -162,6 +175,39 @@ describe("AuthService (TDD with Mocked Repository)", () => {
       await expect(authService.getProfile("non-existent-id")).rejects.toThrow(
         "Usuário não encontrado",
       );
+    });
+  });
+
+  describe("structured logging", () => {
+    it("should log register success and login failed without exposing email or password", async () => {
+      mockAuthRepo.findByEmail.mockResolvedValueOnce(null);
+      mockAuthRepo.create.mockResolvedValueOnce({
+        id: "user-log-1",
+        name: "Ana",
+        email: "ana@example.com",
+        password: "hashedPassword",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      await authService.register({
+        name: "Ana",
+        email: "ana@example.com",
+        password: "password123",
+      });
+
+      mockAuthRepo.findByEmail.mockResolvedValueOnce(null);
+      await expect(
+        authService.login({ email: "ana@example.com", password: "wrong" }),
+      ).rejects.toThrow("Credenciais inválidas");
+
+      expect(memory.entries).toHaveLength(2);
+      expect(memory.entries[0].event).toBe(LOG_EVENTS.AUTH_REGISTER_SUCCESS);
+      expect(memory.entries[0].context?.userId).toBe("user-log-1");
+      expect(memory.entries[1].event).toBe(LOG_EVENTS.AUTH_LOGIN_FAILED);
+      expect(memory.entries[1].level).toBe("warn");
+      expect(JSON.stringify(memory.entries)).not.toContain("ana@example.com");
+      expect(JSON.stringify(memory.entries)).not.toContain("password123");
     });
   });
 });
