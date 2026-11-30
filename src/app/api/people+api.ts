@@ -1,6 +1,10 @@
 import { getPeopleService } from "../../server/people/services";
 import { requireAuth } from "../../server/auth/middleware/auth.middleware";
-import { apiSuccess, handleApiError } from "../../server/shared/utils/api-response";
+import {
+  apiSuccess,
+  apiSuccessWithEtag,
+  handleApiError,
+} from "../../server/shared/utils/api-response";
 
 export async function GET(request: Request): Promise<Response> {
   try {
@@ -8,7 +12,7 @@ export async function GET(request: Request): Promise<Response> {
     const peopleService = getPeopleService();
     const people = await peopleService.listPeople(authUser.userId);
 
-    return apiSuccess(people, 200);
+    return apiSuccessWithEtag(request, people, 200);
   } catch (error) {
     return handleApiError(error);
   }

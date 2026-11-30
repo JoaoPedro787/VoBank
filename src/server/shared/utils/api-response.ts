@@ -1,10 +1,34 @@
 import { ZodError } from "zod";
 import { AppError } from "../errors/app-error";
+import { generateWeakEtag, isEtagMatch } from "./etag";
 
 export function apiSuccess<T>(data: T, status = 200): Response {
   return Response.json(data, {
     status,
     headers: {
+      "Content-Type": "application/json",
+    },
+  });
+}
+
+export function apiSuccessWithEtag<T>(request: Request, data: T, status = 200): Response {
+  const body = JSON.stringify(data);
+  const etag = generateWeakEtag(body);
+  const baseHeaders: Record<string, string> = {
+    ETag: etag,
+    "Cache-Control": "private, no-cache",
+    Vary: "Authorization",
+  };
+
+  const ifNoneMatch = request.headers.get("if-none-match");
+  if (isEtagMatch(ifNoneMatch, etag)) {
+    return new Response(null, { status: 304, headers: baseHeaders });
+  }
+
+  return new Response(body, {
+    status,
+    headers: {
+      ...baseHeaders,
       "Content-Type": "application/json",
     },
   });

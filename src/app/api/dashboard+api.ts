@@ -1,6 +1,6 @@
 import { getDashboardService } from "../../server/dashboard/services";
 import { requireAuth } from "../../server/auth/middleware/auth.middleware";
-import { apiSuccess, handleApiError } from "../../server/shared/utils/api-response";
+import { apiSuccessWithEtag, handleApiError } from "../../server/shared/utils/api-response";
 
 export async function GET(request: Request): Promise<Response> {
   try {
@@ -17,7 +17,7 @@ export async function GET(request: Request): Promise<Response> {
       referenceDate: refDateParam || undefined,
     });
 
-    return apiSuccess(result, 200);
+    return apiSuccessWithEtag(request, result, 200);
   } catch (error) {
     return handleApiError(error);
   }

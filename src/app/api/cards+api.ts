@@ -1,6 +1,10 @@
 import { getCreditCardsService } from "../../server/credit-cards/services";
 import { requireAuth } from "../../server/auth/middleware/auth.middleware";
-import { apiSuccess, handleApiError } from "../../server/shared/utils/api-response";
+import {
+  apiSuccess,
+  apiSuccessWithEtag,
+  handleApiError,
+} from "../../server/shared/utils/api-response";
 
 export async function GET(request: Request): Promise<Response> {
   try {
@@ -8,7 +12,7 @@ export async function GET(request: Request): Promise<Response> {
     const cardsService = getCreditCardsService();
     const cards = await cardsService.listCards(authUser.userId);
 
-    return apiSuccess(cards, 200);
+    return apiSuccessWithEtag(request, cards, 200);
   } catch (error) {
     return handleApiError(error);
   }

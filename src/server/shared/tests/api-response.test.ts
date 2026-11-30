@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { apiSuccess, handleApiError } from "../utils/api-response";
+import { apiSuccess, apiSuccessWithEtag, handleApiError } from "../utils/api-response";
 import {
   BadRequestError,
   UnauthorizedError,
@@ -28,6 +28,67 @@ describe("API Response Utilities (TDD Unit Tests)", () => {
       expect(response.status).toBe(201);
       const json = await response.json();
       expect(json).toEqual(data);
+    });
+  });
+
+  describe("apiSuccessWithEtag", () => {
+    it("should return 200 with ETag, private Cache-Control and Vary headers when If-None-Match is absent", async () => {
+      const data = { id: "card-1", name: "Nubank" };
+      const request = new Request("http://localhost:8081/api/cards");
+
+      const response = apiSuccessWithEtag(request, data);
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Content-Type")).toContain("application/json");
+      expect(response.headers.get("ETag")).toMatch(/^W\/"\d+-[0-9a-f]{32}"$/);
+      expect(response.headers.get("Cache-Control")).toBe("private, no-cache");
+      expect(response.headers.get("Vary")).toBe("Authorization");
+
+      const json = await response.json();
+      expect(json).toEqual(data);
+    });
+
+    it("should return 304 Not Modified with empty body when If-None-Match matches", async () => {
+      const data = { items: [1, 2, 3] };
+      const firstResponse = apiSuccessWithEtag(
+        new Request("http://localhost:8081/api/dashboard"),
+        data,
+      );
+      const etag = firstResponse.headers.get("ETag")!;
+
+      const secondResponse = apiSuccessWithEtag(
+        new Request("http://localhost:8081/api/dashboard", {
+          headers: { "If-None-Match": etag },
+        }),
+        data,
+      );
+
+      expect(secondResponse.status).toBe(304);
+      expect(secondResponse.headers.get("ETag")).toBe(etag);
+      expect(secondResponse.headers.get("Cache-Control")).toBe("private, no-cache");
+      expect(secondResponse.headers.get("Vary")).toBe("Authorization");
+      expect(await secondResponse.text()).toBe("");
+    });
+
+    it("should return 200 with new ETag when payload changes", async () => {
+      const initialResponse = apiSuccessWithEtag(new Request("http://localhost:8081/api/people"), [
+        { id: "1", name: "Ana" },
+      ]);
+      const oldEtag = initialResponse.headers.get("ETag")!;
+
+      const updatedPayload = [{ id: "1", name: "Ana Clara" }];
+      const nextResponse = apiSuccessWithEtag(
+        new Request("http://localhost:8081/api/people", {
+          headers: { "If-None-Match": oldEtag },
+        }),
+        updatedPayload,
+      );
+
+      expect(nextResponse.status).toBe(200);
+      const newEtag = nextResponse.headers.get("ETag");
+      expect(newEtag).toBeTruthy();
+      expect(newEtag).not.toBe(oldEtag);
+      expect(await nextResponse.json()).toEqual(updatedPayload);
     });
   });
 
