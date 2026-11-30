@@ -174,8 +174,9 @@ describe("People Toast Integration (TDD & Unit)", () => {
       const flatList = element.props.children[2];
       const renderedCard = flatList.props.renderItem({ item: mockPeople[0] });
 
-      // Inside Card -> children[1] is action buttons row -> children[1] is trash Pressable
-      const actionButtons = renderedCard.props.children[1];
+      // Inside AnimatedScaleFade -> row View -> children[1] is action buttons row -> children[1] is trash Pressable
+      const rowContainer = renderedCard.props.children;
+      const actionButtons = rowContainer.props.children[1];
       const trashPressable = actionButtons.props.children[1];
 
       trashPressable.props.onPress();
