@@ -98,7 +98,7 @@ export default function RootLayout() {
                     },
                     titleStyle: {
                       color: theme.foreground,
-                      fontFamily: "Switzer-Medium",
+                      fontFamily: "Switzer-Semibold",
                     },
                     descriptionStyle: {
                       color: theme.mutedForeground,
