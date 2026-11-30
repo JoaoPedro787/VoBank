@@ -1,5 +1,7 @@
 import * as React from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/auth/hooks/use-auth";
+import { queryKeys } from "@/shared/lib/query-keys";
 import { creditCardsApiService } from "../services/credit-cards-api.service";
 import {
   CreditCard,
@@ -7,68 +9,84 @@ import {
   UpdateCreditCardData,
 } from "../types/credit-cards.types";
 
+const EMPTY_CARDS: CreditCard[] = [];
+
 export function useCreditCards() {
   const { token } = useAuth();
-  const [cards, setCards] = React.useState<CreditCard[]>([]);
-  const [isLoading, setIsLoading] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
+  const queryClient = useQueryClient();
+
+  const cardsQuery = useQuery({
+    queryKey: queryKeys.creditCards.list(),
+    queryFn: ({ signal }) => creditCardsApiService.list(signal),
+    enabled: Boolean(token),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data: CreateCreditCardData) => creditCardsApiService.create(data),
+    onSuccess: async (created) => {
+      queryClient.setQueryData<CreditCard[]>(queryKeys.creditCards.list(), (prev = []) => [
+        ...prev,
+        created,
+      ]);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.creditCards.all });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: UpdateCreditCardData }) =>
+      creditCardsApiService.update(id, data),
+    onSuccess: async (updated, { id }) => {
+      queryClient.setQueryData<CreditCard[]>(queryKeys.creditCards.list(), (prev = []) =>
+        prev.map((c) => (c.id === id ? updated : c)),
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.creditCards.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.purchases.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all }),
+      ]);
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => creditCardsApiService.delete(id),
+    onSuccess: async (_result, id) => {
+      queryClient.setQueryData<CreditCard[]>(queryKeys.creditCards.list(), (prev = []) =>
+        prev.filter((c) => c.id !== id),
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.creditCards.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.purchases.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all }),
+      ]);
+    },
+  });
 
   const fetchCards = React.useCallback(async () => {
     if (!token) return;
-    setIsLoading(true);
-    setError(null);
-    try {
-      const data = await creditCardsApiService.list(token);
-      setCards(data);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Erro ao carregar cartões";
-      setError(message);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [token]);
-
-  React.useEffect(() => {
-    fetchCards();
-  }, [fetchCards]);
+    await cardsQuery.refetch();
+  }, [token, cardsQuery.refetch]);
 
   const createCard = React.useCallback(
-    async (data: CreateCreditCardData): Promise<CreditCard> => {
-      // TODO: Extrair abstração para verificação de autenticação e tratamento de erros repetidos nos hooks
-      if (!token) throw new Error("Usuário não autenticado");
-      setError(null);
-      const created = await creditCardsApiService.create(token, data);
-      setCards((prev) => [...prev, created]);
-      return created;
-    },
-    [token],
+    (data: CreateCreditCardData): Promise<CreditCard> => createMutation.mutateAsync(data),
+    [createMutation.mutateAsync],
   );
 
   const updateCard = React.useCallback(
-    async (id: string, data: UpdateCreditCardData): Promise<CreditCard> => {
-      if (!token) throw new Error("Usuário não autenticado");
-      setError(null);
-      const updated = await creditCardsApiService.update(token, id, data);
-      setCards((prev) => prev.map((c) => (c.id === id ? updated : c)));
-      return updated;
-    },
-    [token],
+    (id: string, data: UpdateCreditCardData): Promise<CreditCard> =>
+      updateMutation.mutateAsync({ id, data }),
+    [updateMutation.mutateAsync],
   );
 
   const deleteCard = React.useCallback(
-    async (id: string): Promise<void> => {
-      if (!token) throw new Error("Usuário não autenticado");
-      setError(null);
-      await creditCardsApiService.delete(token, id);
-      setCards((prev) => prev.filter((c) => c.id !== id));
-    },
-    [token],
+    (id: string): Promise<void> => deleteMutation.mutateAsync(id),
+    [deleteMutation.mutateAsync],
   );
 
   return {
-    cards,
-    isLoading,
-    error,
+    cards: cardsQuery.data ?? EMPTY_CARDS,
+    isLoading: cardsQuery.isLoading,
+    isRefetching: cardsQuery.isRefetching,
+    error: cardsQuery.error ? cardsQuery.error.message : null,
     fetchCards,
     createCard,
     updateCard,

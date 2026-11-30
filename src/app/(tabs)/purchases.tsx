@@ -1,6 +1,6 @@
 import * as React from "react";
 import { FlatList, Pressable, RefreshControl, ScrollView, View } from "react-native";
-import { router, useFocusEffect } from "expo-router";
+import { router } from "expo-router";
 import {
   WarningCircle,
   CalendarBlank,
@@ -60,15 +60,19 @@ export default function PurchasesScreen() {
   const theme = THEME[isDark ? "dark" : "light"];
   const { purchases, isLoading, error, fetchPurchases } = usePurchases();
 
-  useFocusEffect(
-    React.useCallback(() => {
-      fetchPurchases();
-    }, [fetchPurchases]),
-  );
-
   const [searchQuery, setSearchQuery] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<PurchaseStatusFilter>("all");
   const [groupBy, setGroupBy] = React.useState<PurchaseGroupBy>("status");
+  const [isRefreshing, setIsRefreshing] = React.useState(false);
+
+  const handleRefresh = React.useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await fetchPurchases();
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [fetchPurchases]);
 
   const handleResetFilters = () => {
     void hapticFeedback.selection();
@@ -177,8 +181,8 @@ export default function PurchasesScreen() {
           }}
           refreshControl={
             <RefreshControl
-              refreshing={isLoading}
-              onRefresh={() => fetchPurchases()}
+              refreshing={isRefreshing}
+              onRefresh={handleRefresh}
               tintColor={theme.primary}
               colors={[theme.primary]}
             />

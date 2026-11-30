@@ -1,19 +1,19 @@
 import * as React from "react";
 import HomeScreen from "@/app/(tabs)/index";
-import { useDashboard } from "../hooks/use-dashboard";
-import { showToast } from "@/shared/utils/toast";
-import { purchasesApiService } from "@/purchases/services/purchases-api.service";
-import { notificationService } from "@/notifications/services/notification.service";
-import { dashboardApiService } from "../services/dashboard-api.service";
 import { useAuth } from "@/auth/hooks/use-auth";
+import { notificationService } from "@/notifications/services/notification.service";
+import { purchasesApiService } from "@/purchases/services/purchases-api.service";
 import { ConfirmationDialogProps } from "@/shared/components/ConfirmationDialog";
+import { createAppQueryClient } from "@/shared/lib/query-client";
+import { queryKeys } from "@/shared/lib/query-keys";
+import { showToast } from "@/shared/utils/toast";
+import { useDashboard } from "../hooks/use-dashboard";
 
 jest.mock("expo-router", () => ({
   router: {
     push: jest.fn(),
     replace: jest.fn(),
   },
-  useFocusEffect: jest.fn(),
 }));
 
 jest.mock("react-native-safe-area-context", () => ({
@@ -38,12 +38,6 @@ jest.mock("../hooks/use-dashboard", () => ({
 jest.mock("@/purchases/services/purchases-api.service", () => ({
   purchasesApiService: {
     toggleSplitPaid: jest.fn(),
-  },
-}));
-
-jest.mock("../services/dashboard-api.service", () => ({
-  dashboardApiService: {
-    getSummary: jest.fn(),
   },
 }));
 
@@ -122,15 +116,17 @@ describe("Dashboard Split Toast & Confirmation Dialog (TDD)", () => {
   const mockHomeStates = (pendingSplit: typeof mockItem | null, isConfirming = false) => {
     const setPendingSplit = jest.fn();
     const setIsConfirming = jest.fn();
+    const setIsRefreshing = jest.fn();
     let callIdx = 0;
 
     (jest.spyOn(React, "useState") as jest.Mock).mockImplementation(() => {
       callIdx += 1;
       if (callIdx === 1) return [pendingSplit, setPendingSplit];
-      return [isConfirming, setIsConfirming];
+      if (callIdx === 2) return [isConfirming, setIsConfirming];
+      return [false, setIsRefreshing];
     });
 
-    return { setPendingSplit, setIsConfirming };
+    return { setPendingSplit, setIsConfirming, setIsRefreshing };
   };
 
   describe("HomeScreen Confirmation Flow", () => {
@@ -246,93 +242,75 @@ describe("Dashboard Split Toast & Confirmation Dialog (TDD)", () => {
   });
 
   describe("useDashboard toggleSplitPaid contract", () => {
-    it("should call api and notification service when toggling to paid and return true", async () => {
-      const { useDashboard: actualUseDashboard } = jest.requireActual("../hooks/use-dashboard");
+    it("should call api, cancel notifications and invalidate caches when toggling to paid", async () => {
+      const { executeToggleSplitPaid } = jest.requireActual("../hooks/use-dashboard");
+      const queryClient = createAppQueryClient();
+      queryClient.setQueryData(queryKeys.dashboard.summary(10, 2026), { month: 10, year: 2026 });
+      queryClient.setQueryData(queryKeys.purchases.list({}), []);
+
       (purchasesApiService.toggleSplitPaid as jest.Mock).mockResolvedValueOnce({
         id: "split-1",
         isPaid: true,
       });
-      (dashboardApiService.getSummary as jest.Mock).mockResolvedValueOnce({
-        month: 10,
-        year: 2026,
-        totalCommitted: 100,
-        totalPaid: 100,
-        totalPending: 0,
-        totalOverdue: 0,
-        installmentsCount: 1,
-        byPerson: [],
+
+      const result = await executeToggleSplitPaid({
+        splitId: "split-1",
+        currentPaid: false,
+        queryClient,
       });
 
-      (jest.spyOn(React, "useState") as jest.Mock).mockImplementation((init: unknown) => [
-        typeof init === "function" ? (init as () => unknown)() : init,
-        jest.fn(),
-      ]);
-      jest.spyOn(React, "useEffect").mockImplementation(() => {});
-
-      const hookResult = actualUseDashboard();
-      const result = await hookResult.toggleSplitPaid("split-1", false);
-
-      expect(purchasesApiService.toggleSplitPaid).toHaveBeenCalledWith(
-        "valid-token",
-        "split-1",
+      expect(purchasesApiService.toggleSplitPaid).toHaveBeenCalledWith("split-1", true);
+      expect(notificationService.cancelSplitNotifications).toHaveBeenCalledWith("split-1");
+      expect(queryClient.getQueryState(queryKeys.dashboard.summary(10, 2026))?.isInvalidated).toBe(
         true,
       );
-      expect(notificationService.cancelSplitNotifications).toHaveBeenCalledWith("split-1");
+      expect(queryClient.getQueryState(queryKeys.purchases.list({}))?.isInvalidated).toBe(true);
       expect(result).toBe(true);
+      queryClient.clear();
     });
 
-    it("should rethrow and not cancel notifications when toggling to unpaid", async () => {
-      const { useDashboard: actualUseDashboard } = jest.requireActual("../hooks/use-dashboard");
+    it("should invalidate caches and not cancel notifications when toggling to unpaid", async () => {
+      const { executeToggleSplitPaid } = jest.requireActual("../hooks/use-dashboard");
+      const queryClient = createAppQueryClient();
+      queryClient.setQueryData(queryKeys.dashboard.summary(10, 2026), { month: 10, year: 2026 });
+      queryClient.setQueryData(queryKeys.purchases.list({}), []);
+
       (purchasesApiService.toggleSplitPaid as jest.Mock).mockResolvedValueOnce({
         id: "split-1",
         isPaid: false,
       });
-      (dashboardApiService.getSummary as jest.Mock).mockResolvedValueOnce({
-        month: 10,
-        year: 2026,
-        totalCommitted: 100,
-        totalPaid: 0,
-        totalPending: 100,
-        totalOverdue: 0,
-        installmentsCount: 1,
-        byPerson: [],
+
+      const result = await executeToggleSplitPaid({
+        splitId: "split-1",
+        currentPaid: true,
+        queryClient,
       });
 
-      (jest.spyOn(React, "useState") as jest.Mock).mockImplementation((init: unknown) => [
-        typeof init === "function" ? (init as () => unknown)() : init,
-        jest.fn(),
-      ]);
-      jest.spyOn(React, "useEffect").mockImplementation(() => {});
-
-      const hookResult = actualUseDashboard();
-      const result = await hookResult.toggleSplitPaid("split-1", true);
-
-      expect(purchasesApiService.toggleSplitPaid).toHaveBeenCalledWith(
-        "valid-token",
-        "split-1",
-        false,
-      );
+      expect(purchasesApiService.toggleSplitPaid).toHaveBeenCalledWith("split-1", false);
       expect(notificationService.cancelSplitNotifications).not.toHaveBeenCalled();
+      expect(queryClient.getQueryState(queryKeys.dashboard.summary(10, 2026))?.isInvalidated).toBe(
+        true,
+      );
+      expect(queryClient.getQueryState(queryKeys.purchases.list({}))?.isInvalidated).toBe(true);
       expect(result).toBe(false);
+      queryClient.clear();
     });
 
     it("should rethrow error when api call fails", async () => {
-      const { useDashboard: actualUseDashboard } = jest.requireActual("../hooks/use-dashboard");
+      const { executeToggleSplitPaid } = jest.requireActual("../hooks/use-dashboard");
+      const queryClient = createAppQueryClient();
       (purchasesApiService.toggleSplitPaid as jest.Mock).mockRejectedValueOnce(
         new Error("Erro 500 no servidor"),
       );
 
-      (jest.spyOn(React, "useState") as jest.Mock).mockImplementation((init: unknown) => [
-        typeof init === "function" ? (init as () => unknown)() : init,
-        jest.fn(),
-      ]);
-      jest.spyOn(React, "useEffect").mockImplementation(() => {});
-
-      const hookResult = actualUseDashboard();
-
-      await expect(hookResult.toggleSplitPaid("split-1", false)).rejects.toThrow(
-        "Erro 500 no servidor",
-      );
+      await expect(
+        executeToggleSplitPaid({
+          splitId: "split-1",
+          currentPaid: false,
+          queryClient,
+        }),
+      ).rejects.toThrow("Erro 500 no servidor");
+      queryClient.clear();
     });
   });
 });

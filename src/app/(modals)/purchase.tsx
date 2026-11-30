@@ -14,13 +14,15 @@ import { showToast } from "@/shared/utils/toast";
 
 export default function PurchaseModalScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { purchases, isLoading, createPurchase, updatePurchase, deletePurchase } = usePurchases();
+  const isEditMode = Boolean(id);
+  const { purchases, isLoading, createPurchase, updatePurchase, deletePurchase } = usePurchases(
+    undefined,
+    { enabled: isEditMode },
+  );
   const { cards } = useCreditCards();
   const { people } = usePeople();
   const colorScheme = useColorScheme() === "dark" ? "dark" : "light";
   const theme = THEME[colorScheme];
-
-  const isEditMode = Boolean(id);
 
   const purchaseToEdit = React.useMemo(() => {
     if (!id) return null;
@@ -58,7 +60,7 @@ export default function PurchaseModalScreen() {
   };
 
   if (isEditMode && !purchaseToEdit) {
-    const isStillLoading = isLoading || purchases.length === 0;
+    const isStillLoading = isLoading;
     return (
       <ModalSheet>
         <ModalSheet.Header

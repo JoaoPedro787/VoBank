@@ -9,7 +9,6 @@ jest.mock("expo-router", () => ({
     push: jest.fn(),
     replace: jest.fn(),
   },
-  useFocusEffect: jest.fn(),
 }));
 
 jest.mock("react-native-safe-area-context", () => ({
@@ -152,16 +151,18 @@ describe("PurchasesScreen Refactor (TDD & Unit)", () => {
     const setSearchQuery = jest.fn();
     const setStatusFilter = jest.fn();
     const setGroupBy = jest.fn();
+    const setIsRefreshing = jest.fn();
 
     let idx = 0;
     (jest.spyOn(React, "useState") as jest.Mock).mockImplementation(() => {
       idx += 1;
       if (idx === 1) return [overrides?.searchQuery ?? "", setSearchQuery];
       if (idx === 2) return [overrides?.statusFilter ?? "all", setStatusFilter];
-      return [overrides?.groupBy ?? "status", setGroupBy];
+      if (idx === 3) return [overrides?.groupBy ?? "status", setGroupBy];
+      return [false, setIsRefreshing];
     });
 
-    return { setSearchQuery, setStatusFilter, setGroupBy };
+    return { setSearchQuery, setStatusFilter, setGroupBy, setIsRefreshing };
   };
 
   it("should render all purchases grouped by status by default and navigate to native formSheet on card press", () => {
