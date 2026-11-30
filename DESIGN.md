@@ -121,10 +121,14 @@ A identidade verde esmeralda do VóBank (`#059669` / `#10B981` / `#022C22` nos �
 
 - **Plataforma Adaptativa (`ios` e `android`):**
   - Respeitar `SafeAreaView` / window insets em todas as telas, especialmente sob notch/Dynamic Island e barras do sistema.
-  - Navegação principal via **Tab Bar** nativa (`Início`, `Cartões`, `Pessoas`, `Compras`), fluxos secundários via stack e criação/edição via modal sheets.
-- **Ritmo e Densidade:**
+  - **Cabeçalho Leve (`ScreenHeader`):** Integrado diretamente sobre `--background` (sem bloco sólido com borda inferior), priorizando a primeira dobra.
+  - **Navegação Principal:** Tab Bar nativa (`Início`, `Compras`, `Cartões`, `Pessoas`) com pílula ativa em `--accent` ao redor do ícone selecionado.
+  - **Ação Primária de Polegar (`FloatingActionButton`):** Botão flutuante em `--primary` no canto inferior direito das abas principais (`+ Compra`, `+ Cartão`, `+ Pessoa`), com `paddingBottom: 96` nas listas para evitar sobreposição.
+  - **Autenticação (`login` / `register`):** Layout aberto diretamente sobre `--background` (sem card externo), com campos sobre `--card`.
+- **Ritmo e Densidade (Equilibrado):**
   - Padding horizontal padrão de `20px` (`lg`), espaçamento entre blocos de `16px` (`md`), e respiro maior acima de cabeçalhos de seção do que abaixo deles.
   - Alvos de toque mínimos de `44×44pt` (iOS) / `48×48dp` (Android).
+  - Padronização monetária BRL (`formatBRL`: `R$ 1.234,56`) com `tabular-nums` em todos os valores.
 
 ## Elevation & Depth
 
@@ -139,10 +143,12 @@ A identidade verde esmeralda do VóBank (`#059669` / `#10B981` / `#022C22` nos �
 
 ## Components
 
-- **Botão Primário:** Fundo `--primary` (`#059669` claro / `#10B981` escuro), texto `--primary-foreground`, raio `12px`, altura mínima confortável para toque (`>= 48px`).
-- **Card de Fatura Consolidada:** Fundo `--card`, borda `1px solid --border`, rótulo superior discreto (`--muted-foreground`), valor principal tabular em `--foreground`, e linha inferior com metadados de fechamento/vencimento + pílula de status em `--accent`.
-- **Lista Agrupada de Acerto por Pessoa:** Contêiner `--card` único com divisores internos `1px` em `--border` (evitando cards aninhados), avatar colorido da pessoa (`PRESET_COLORS`), valor tabular à direita e indicador de status (`Pago` / `Pendente` / `Titular`).
-- **Inputs e Formulários:** Fundo `--card` ou `--secondary`, borda `--input`, anel de foco `--ring` (`#059669` / `#10B981`).
+- **Botão Primário & FAB (`FloatingActionButton`):** Fundo `--primary` (`#059669` claro / `#10B981` escuro), texto `--primary-foreground`, altura mínima confortável para toque (`>= 48px` em botões, `56px` no FAB em pílula).
+- **Card de Resumo Mensal (`MonthlyMetricsCard`):** Contêiner único `--card` com borda `1px solid --border` (sem cards aninhados), total principal tabular em `--foreground` com badge de `% quitado`, barra de progresso segmentada (`--success` / `--destructive` / `--secondary`) e faixa inferior dividida por hairlines para `Pago`, `Pendente` e `Vencido`.
+- **Cartão de Crédito (`CreditCardVisual`):** Face limpa com iluminação geométrica sutil, chip, ícone contactless, fechamento, vencimento e limite; ações (`Editar` / `Excluir`) posicionadas fora da face colorida do cartão.
+- **Lista de Pessoas & Parcelas:** Linhas limpas sobre `--card` sem exibição de código HEX técnico; avatares circulares com inicial sobre `PRESET_COLORS`, valores tabulares à direita e status acionável.
+- **Modais (`ModalSheet`):** Superfície `--popover`, valor `R$` em destaque no topo na criação de compras e divisores hairline internos em rateios multi-participante.
+- **Inputs e Formulários:** Fundo `--card` ou `--background`, borda `--input`, anel de foco `--ring` (`#059669` / `#10B981`).
 
 ## Do's and Don'ts
 
