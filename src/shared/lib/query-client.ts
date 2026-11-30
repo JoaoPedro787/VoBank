@@ -5,6 +5,9 @@ export const QUERY_STALE_TIME_MS = 1000 * 60 * 2;
 export const QUERY_GC_TIME_MS = 1000 * 60 * 15;
 export const MAX_QUERY_RETRIES = 2;
 
+// TODO: Não ter botão de tentar novamente quando der erro de conexão do usuário;
+// já deixar automaticamente tentando reestabelecer conexão.
+// Enquanto não tiver conexão, deixar o skeleton ir rodando.
 /**
  * Retries transient network, timeout, and 5xx errors while skipping 4xx client errors.
  */
