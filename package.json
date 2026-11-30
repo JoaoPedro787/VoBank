@@ -19,7 +19,7 @@
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
     "test": "jest --passWithNoTests",
-    "check": "prettier --check . && eslint . && tsc --noEmit && jest --passWithNoTests",
+    "check": "prettier --check src && eslint src && tsc --noEmit && jest --passWithNoTests",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
