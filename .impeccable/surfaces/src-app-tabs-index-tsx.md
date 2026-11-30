@@ -2,7 +2,7 @@
 version: 1
 slug: "src-app-tabs-index-tsx"
 primary_target: "src/app/(tabs)/index.tsx"
-related_targets: ["src/styles/global.css","src/shared/constants/colors.ts"]
+related_targets: ["src/styles/global.css", "src/shared/constants/colors.ts"]
 ---
 
 # Surface Brief: VóBank Mobile App (Cartão Black & Esmeralda)
