@@ -1,5 +1,5 @@
 import * as React from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { WarningCircle } from "phosphor-react-native";
 import { AuthScreenContainer } from "@/auth/components/AuthScreenContainer";
@@ -8,14 +8,6 @@ import { FormField } from "@/shared/components/FormField";
 import { Logo } from "@/shared/components/Logo";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import { Button } from "@/shared/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
 import { Text } from "@/shared/components/ui/text";
 
 export default function RegisterScreen() {
@@ -65,23 +57,22 @@ export default function RegisterScreen() {
 
   return (
     <AuthScreenContainer>
-      <View className="mb-6 items-center">
-        <Logo className="mb-3.5" />
-        <Text variant="h1" className="text-center">
-          Criar Conta
-        </Text>
-        <Text variant="muted" className="mt-1 text-center text-sm">
-          Comece a organizar suas finanças em poucos segundos
-        </Text>
-      </View>
+      <View className="w-full gap-7">
+        {/* Marca e título direto sobre o fundo */}
+        <View className="gap-3">
+          <Logo />
+          <View className="mt-1 gap-1.5">
+            <Text variant="h1" className="text-[32px] leading-tight">
+              Criar conta
+            </Text>
+            <Text variant="muted" className="text-[15px] leading-relaxed">
+              Organize seus cartões, parcelas e rateios em poucos segundos.
+            </Text>
+          </View>
+        </View>
 
-      <Card className="w-full">
-        <CardHeader>
-          <CardTitle>Cadastro</CardTitle>
-          <CardDescription>Preencha os dados abaixo para criar sua conta gratuita.</CardDescription>
-        </CardHeader>
-
-        <CardContent className="gap-4">
+        {/* Formulário limpo sem card externo */}
+        <View className="gap-4">
           {errorMessage ? (
             <Alert variant="destructive" icon={WarningCircle}>
               <AlertDescription className="font-sans-medium text-sm">
@@ -94,6 +85,7 @@ export default function RegisterScreen() {
             label="Nome Completo"
             placeholder="Ex: João Silva"
             autoCapitalize="words"
+            className="bg-card"
             value={name}
             onChangeText={(text) => {
               setName(text);
@@ -107,6 +99,7 @@ export default function RegisterScreen() {
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
+            className="bg-card"
             value={email}
             onChangeText={(text) => {
               setEmail(text);
@@ -118,6 +111,7 @@ export default function RegisterScreen() {
             label="Senha"
             placeholder="Mínimo de 6 caracteres"
             showPasswordToggle
+            className="bg-card"
             value={password}
             onChangeText={(text) => {
               setPassword(text);
@@ -129,28 +123,33 @@ export default function RegisterScreen() {
             label="Confirmar Senha"
             placeholder="Digite a senha novamente"
             showPasswordToggle
+            className="bg-card"
             value={confirmPassword}
             onChangeText={(text) => {
               setConfirmPassword(text);
               if (errorMessage) setErrorMessage(null);
             }}
           />
-        </CardContent>
+        </View>
 
-        <CardFooter className="flex-col gap-3 pt-2">
-          <Button className="w-full" loading={isSubmitting} onPress={handleRegister}>
-            <Text>Cadastrar</Text>
+        {/* Ações */}
+        <View className="gap-4">
+          <Button size="lg" className="w-full" loading={isSubmitting} onPress={handleRegister}>
+            <Text>Criar conta</Text>
           </Button>
 
-          <Button
-            variant="ghost"
-            className="w-full"
+          <Pressable
             onPress={() => router.replace("/(auth)/login")}
+            accessibilityRole="button"
+            className="items-center py-2 active:opacity-70"
           >
-            <Text>Já tem uma conta? Entrar</Text>
-          </Button>
-        </CardFooter>
-      </Card>
+            <Text variant="muted" className="text-sm">
+              Já tem uma conta?{" "}
+              <Text className="font-sans-semibold text-sm text-primary">Entrar</Text>
+            </Text>
+          </Pressable>
+        </View>
+      </View>
     </AuthScreenContainer>
   );
 }

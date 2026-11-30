@@ -1,22 +1,12 @@
 import * as React from "react";
 import { Pressable, View } from "react-native";
-import {
-  Warning,
-  Money,
-  CalendarBlank,
-  CheckCircle,
-  Clock,
-  PencilSimple,
-  Users,
-  Wallet,
-} from "phosphor-react-native";
+import { CheckCircle, Clock, Money, PencilSimple, Wallet, Warning } from "phosphor-react-native";
 import { AnimatedScaleFade } from "@/shared/components/AnimatedScaleFade";
 import { Badge } from "@/shared/components/ui/badge";
-import { Button } from "@/shared/components/ui/button";
 import { Icon } from "@/shared/components/ui/icon";
-import { Separator } from "@/shared/components/ui/separator";
 import { Text } from "@/shared/components/ui/text";
 import { OWNER_COLOR } from "@/shared/constants/colors";
+import { formatBRL } from "@/shared/utils/currency";
 import { PurchaseClient } from "../types/purchases.types";
 import { formatDateBR } from "../utils/purchase-date";
 import { getPurchasePaymentSummary } from "../utils/purchase-status";
@@ -96,144 +86,115 @@ export function PurchaseCard({ purchase, onPress, onPressEdit }: PurchaseCardPro
     <AnimatedScaleFade duration={180}>
       <Pressable
         onPress={handleCardPress}
-        className="gap-3 rounded-2xl border border-border bg-card p-4 active:opacity-90"
+        className="gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 active:scale-[0.99] active:opacity-90"
       >
-        {/* Linha Superior: Descrição, Valor e Gatilho de Edição */}
+        {/* Linha Superior: Descrição + Valor + Edição */}
         <View className="flex-row items-start justify-between gap-3">
-          <View className="min-w-0 flex-1 pr-1">
+          <View className="min-w-0 flex-1">
             <Text
               numberOfLines={2}
-              className="font-sans-bold text-base leading-snug text-foreground"
+              className="font-sans-bold text-[15px] leading-snug text-foreground"
             >
               {purchase.description}
             </Text>
 
-            {/* Data e Parcelas */}
-            <View className="mt-1 flex-row flex-wrap items-center gap-2">
-              <View className="flex-row items-center gap-1">
-                <Icon as={CalendarBlank} size={12} className="text-muted-foreground" />
-                <Text variant="muted" className="text-xs">
-                  {formatDateBR(purchase.purchaseDate)}
-                </Text>
-              </View>
-
-              <Text variant="muted" className="text-xs opacity-60">
-                •
-              </Text>
-
-              <Text
-                numberOfLines={1}
-                variant="muted"
-                className="font-sans-semibold text-xs tabular-nums"
-              >
-                {installmentsCount > 1
-                  ? `${installmentsCount}x de R$ ${installmentValue.toFixed(2).replace(".", ",")}`
-                  : "À vista"}
-              </Text>
-            </View>
+            <Text
+              numberOfLines={1}
+              variant="muted"
+              className="mt-1 font-sans-medium text-xs tabular-nums"
+            >
+              {formatDateBR(purchase.purchaseDate)}
+              {" • "}
+              {installmentsCount > 1
+                ? `${installmentsCount}x de ${formatBRL(installmentValue)}`
+                : "À vista"}
+            </Text>
           </View>
 
-          {/* Valor Total e Botão Editar */}
-          <View className="max-w-[45%] shrink-0 items-end gap-1.5">
+          <View className="shrink-0 flex-row items-center gap-2">
             <Text
               numberOfLines={1}
               adjustsFontSizeToFit
-              minimumFontScale={0.7}
+              minimumFontScale={0.75}
               className="font-heading text-base tracking-tight text-foreground tabular-nums"
             >
-              R$ {numericTotal.toFixed(2).replace(".", ",")}
+              {formatBRL(numericTotal)}
             </Text>
 
-            <Button
-              variant="ghost"
-              size="icon"
+            <Pressable
               onPress={(event) => {
                 event?.stopPropagation?.();
                 onPressEdit?.(purchase);
               }}
               hitSlop={8}
-              className="h-7 w-7 rounded-full bg-background/70"
+              accessibilityRole="button"
               accessibilityLabel="Editar compra"
+              className="h-8 w-8 items-center justify-center rounded-full bg-secondary active:scale-95 active:opacity-80"
             >
-              <Icon as={PencilSimple} size={13} className="text-muted-foreground" />
-            </Button>
+              <Icon as={PencilSimple} size={14} className="text-muted-foreground" />
+            </Pressable>
           </View>
         </View>
 
-        {/* Linha Intermediária: Badges do Cartão/Forma de Pagamento e Participantes */}
-        <View className="flex-row flex-wrap items-center gap-1.5 pt-0.5">
-          {/* Badge de Pagamento / Cartão */}
-          {purchase.paymentMethod === "credit" && purchase.creditCard ? (
-            <Badge variant="outline" className="gap-1.5 bg-background/60 px-2.5 py-1">
-              <View
-                className="h-2.5 w-2.5 shrink-0 rounded-full"
-                style={{ backgroundColor: purchase.creditCard.color }}
-              />
-              <Text
-                numberOfLines={1}
-                className="max-w-[120px] font-sans-semibold text-xs text-foreground"
-              >
-                {purchase.creditCard.name}
-              </Text>
-              <Text className="font-sans-bold text-[10px] uppercase text-muted-foreground">
-                {purchase.creditCard.flag}
-              </Text>
-            </Badge>
-          ) : purchase.paymentMethod === "debit" ? (
-            <Badge variant="success" className="gap-1.5 px-2.5 py-1">
-              <Icon as={Wallet} size={12} />
-              <Text>Débito</Text>
-            </Badge>
-          ) : (
-            <Badge variant="warning" className="gap-1.5 px-2.5 py-1">
-              <Icon as={Money} size={12} />
-              <Text>À Vista</Text>
-            </Badge>
-          )}
-
-          {/* Badges de Participantes (Divisão / Rachado) */}
-          {participants.length > 0 ? (
-            <View className="flex-row flex-wrap items-center gap-1">
-              <Icon as={Users} size={12} className="text-muted-foreground" />
-              {participants.slice(0, 3).map((p) => (
-                <View
-                  key={p.id}
-                  className="max-w-[110px] flex-row items-center gap-1 rounded-full border border-border bg-background/60 px-2 py-0.5"
-                >
-                  <View
-                    className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: p.color }}
-                  />
-                  <Text numberOfLines={1} className="font-sans-medium text-[11px] text-foreground">
-                    {p.name}
-                  </Text>
-                </View>
-              ))}
-              {participants.length > 3 ? (
-                <Badge variant="installment" className="px-1.5 py-0.5">
-                  <Text className="text-[10px]">+{participants.length - 3}</Text>
-                </Badge>
-              ) : null}
-            </View>
-          ) : null}
-        </View>
-
-        <Separator />
-
-        {/* Rodapé do Card: Status da Parcela */}
+        {/* Linha Inferior: Cartão/Método + Participantes à esquerda, Status à direita */}
         <View className="flex-row items-center justify-between gap-2">
-          <View className="shrink-0 flex-row items-center gap-1.5">
-            <Badge variant={paymentStatus.variant} className="gap-1 px-2.5 py-0.5">
-              <Icon as={StatusIcon} size={11} />
-              <Text numberOfLines={1} className="font-sans-bold text-[11px]">
-                {paymentStatus.label}
-              </Text>
-            </Badge>
+          <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-1.5">
+            {purchase.paymentMethod === "credit" && purchase.creditCard ? (
+              <View className="flex-row items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1">
+                <View
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: purchase.creditCard.color }}
+                />
+                <Text
+                  numberOfLines={1}
+                  className="max-w-[110px] font-sans-semibold text-[11px] text-foreground"
+                >
+                  {purchase.creditCard.name}
+                </Text>
+              </View>
+            ) : purchase.paymentMethod === "debit" ? (
+              <View className="flex-row items-center gap-1 rounded-full bg-secondary px-2.5 py-1">
+                <Icon as={Wallet} size={11} className="text-success" />
+                <Text className="font-sans-semibold text-[11px] text-foreground">Débito</Text>
+              </View>
+            ) : (
+              <View className="flex-row items-center gap-1 rounded-full bg-secondary px-2.5 py-1">
+                <Icon as={Money} size={11} className="text-warning" />
+                <Text className="font-sans-semibold text-[11px] text-foreground">À Vista</Text>
+              </View>
+            )}
+
+            {participants.length > 0 ? (
+              <View className="flex-row items-center">
+                {participants.slice(0, 3).map((p, idx) => (
+                  <View
+                    key={p.id}
+                    style={{
+                      backgroundColor: p.color,
+                      marginLeft: idx === 0 ? 0 : -6,
+                    }}
+                    className="h-6 w-6 items-center justify-center rounded-full border-2 border-card"
+                  >
+                    <Text className="font-heading text-[10px] text-white">
+                      {(p.name[0] || "P").toUpperCase()}
+                    </Text>
+                  </View>
+                ))}
+                {participants.length > 3 ? (
+                  <Text variant="muted" className="ml-1 font-sans-semibold text-[11px]">
+                    +{participants.length - 3}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
           </View>
 
-          <Text numberOfLines={1} variant="muted" className="shrink text-right text-[11px]">
-            Toque para quitar ou ver parcelas
-          </Text>
+          <Badge variant={paymentStatus.variant} className="shrink-0 gap-1 px-2.5 py-0.5">
+            <Icon as={StatusIcon} size={11} />
+            <Text numberOfLines={1} className="font-sans-bold text-[11px]">
+              {paymentStatus.label}
+            </Text>
+          </Badge>
         </View>
       </Pressable>
     </AnimatedScaleFade>

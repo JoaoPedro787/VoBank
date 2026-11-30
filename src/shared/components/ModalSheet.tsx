@@ -181,11 +181,11 @@ export function ModalSheetFooter({ children, className, style, ...props }: Modal
   const bottomInset = Math.max(insets.bottom, 16);
 
   return (
-    <Animated.View className="bg-background" style={footerAnimatedStyle}>
+    <Animated.View className="bg-popover" style={footerAnimatedStyle}>
       <Separator />
       <View
         className={cn(
-          "flex-row items-center justify-center gap-3 bg-background px-5 pt-3",
+          "flex-row items-center justify-center gap-3 bg-popover px-5 pt-3.5",
           className,
         )}
         style={[{ paddingBottom: bottomInset }, style]}
@@ -577,7 +577,7 @@ export function ModalSheetRoot({
       <Animated.View
         style={[{ height: metrics.maxHeight }, sheetAnimatedStyle, style]}
         className={cn(
-          "w-full overflow-hidden rounded-t-[24px] border-t border-border/60 bg-background shadow-2xl",
+          "w-full overflow-hidden rounded-t-[26px] border-t border-border bg-popover",
           className,
         )}
       >

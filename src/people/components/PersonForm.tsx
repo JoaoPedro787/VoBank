@@ -1,12 +1,11 @@
 import * as React from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import { Check, User, WarningCircle } from "phosphor-react-native";
+import { Check, WarningCircle } from "phosphor-react-native";
 import { FormField } from "@/shared/components/FormField";
 import { ModalSheet } from "@/shared/components/ModalSheet";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/shared/components/ui/avatar";
 import { Button } from "@/shared/components/ui/button";
-import { Card } from "@/shared/components/ui/card";
 import { Icon } from "@/shared/components/ui/icon";
 import { Label } from "@/shared/components/ui/label";
 import { Text } from "@/shared/components/ui/text";
@@ -61,6 +60,22 @@ export function PersonForm({ personToEdit, onSave, onCancel }: PersonFormProps) 
   return (
     <>
       <ModalSheet.Body>
+        {/* Preview compacto no topo */}
+        <View className="flex-row items-center gap-3.5 rounded-2xl border border-border bg-card p-4">
+          <Avatar alt={name.trim() || "Preview"} className="h-12 w-12 border-0">
+            <AvatarFallback style={{ backgroundColor: color }}>
+              <Text className="font-heading text-lg text-white">
+                {(name.trim()[0] || "P").toUpperCase()}
+              </Text>
+            </AvatarFallback>
+          </Avatar>
+          <View className="min-w-0 flex-1">
+            <Text className="font-sans-bold text-base text-foreground" numberOfLines={1}>
+              {name.trim() || "Nome da pessoa"}
+            </Text>
+          </View>
+        </View>
+
         {error ? (
           <Alert variant="destructive" icon={WarningCircle}>
             <AlertDescription className="font-sans-medium">{error}</AlertDescription>
@@ -100,37 +115,15 @@ export function PersonForm({ personToEdit, onSave, onCancel }: PersonFormProps) 
             </View>
           </ScrollView>
         </View>
-
-        {/* Preview da Pessoa */}
-        <Card className="flex-row items-center gap-3.5 p-4">
-          <Avatar alt={name.trim() || "Preview"} className="h-12 w-12">
-            <AvatarFallback style={{ backgroundColor: color }}>
-              <Text className="font-heading text-lg text-white">
-                {(name.trim()[0] || "P").toUpperCase()}
-              </Text>
-            </AvatarFallback>
-          </Avatar>
-          <View className="flex-1">
-            <Text variant="muted" className="font-sans-medium text-xs">
-              Pré-visualização
-            </Text>
-            <Text className="mt-0.5 font-sans-bold text-base text-foreground" numberOfLines={1}>
-              {name.trim() || "Nome da pessoa"}
-            </Text>
-          </View>
-          <View className="h-8 w-8 items-center justify-center rounded-full bg-primary/15">
-            <Icon as={User} size={16} className="text-primary" />
-          </View>
-        </Card>
       </ModalSheet.Body>
 
       <ModalSheet.Footer>
         {onCancel ? (
-          <Button variant="secondary" onPress={onCancel} disabled={isSubmitting}>
+          <Button variant="secondary" className="flex-1" onPress={onCancel} disabled={isSubmitting}>
             <Text>Cancelar</Text>
           </Button>
         ) : null}
-        <Button variant="default" loading={isSubmitting} onPress={handleSubmit}>
+        <Button variant="default" className="flex-1" loading={isSubmitting} onPress={handleSubmit}>
           <Text>{personToEdit ? "Salvar Alterações" : "Criar Pessoa"}</Text>
         </Button>
       </ModalSheet.Footer>
