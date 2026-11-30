@@ -1,10 +1,51 @@
-import { OpenApiDocument } from "./types";
+import { OpenApiDocument, OpenApiPathItem, OpenApiResponse } from "./types";
 import { openApiComponents } from "./components";
 import { authPaths } from "./paths/auth.paths";
 import { peoplePaths } from "./paths/people.paths";
 import { creditCardsPaths } from "./paths/credit-cards.paths";
 import { purchasesPaths } from "./paths/purchases.paths";
 import { dashboardPaths } from "./paths/dashboard.paths";
+import { requestIdResponseHeader } from "./paths/shared";
+
+function withRequestIdHeaderOnPaths(
+  paths: Record<string, OpenApiPathItem>,
+): Record<string, OpenApiPathItem> {
+  const methods = ["get", "post", "put", "patch", "delete"] as const;
+  const enrichedPaths: Record<string, OpenApiPathItem> = {};
+
+  for (const [pathKey, pathItem] of Object.entries(paths)) {
+    const nextPathItem: OpenApiPathItem = { ...pathItem };
+
+    for (const method of methods) {
+      const operation = nextPathItem[method];
+      if (!operation) continue;
+
+      const nextResponses: Record<string, OpenApiResponse | { $ref: string }> = {};
+      for (const [status, response] of Object.entries(operation.responses)) {
+        if ("$ref" in response) {
+          nextResponses[status] = response;
+        } else {
+          nextResponses[status] = {
+            ...response,
+            headers: {
+              "x-request-id": requestIdResponseHeader,
+              ...response.headers,
+            },
+          };
+        }
+      }
+
+      nextPathItem[method] = {
+        ...operation,
+        responses: nextResponses,
+      };
+    }
+
+    enrichedPaths[pathKey] = nextPathItem;
+  }
+
+  return enrichedPaths;
+}
 
 export function buildOpenApiSpec(serverUrl = "http://localhost:8081"): OpenApiDocument {
   return {
@@ -32,13 +73,13 @@ export function buildOpenApiSpec(serverUrl = "http://localhost:8081"): OpenApiDo
       { name: "Installments", description: "Controle de pagamento das parcelas de rateio" },
       { name: "Dashboard", description: "Resumo financeiro mensal consolidado por pessoa" },
     ],
-    paths: {
+    paths: withRequestIdHeaderOnPaths({
       ...authPaths,
       ...peoplePaths,
       ...creditCardsPaths,
       ...purchasesPaths,
       ...dashboardPaths,
-    },
+    }),
     components: openApiComponents,
   };
 }

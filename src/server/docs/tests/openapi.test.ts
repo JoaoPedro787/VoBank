@@ -180,8 +180,20 @@ describe("OpenAPI & Swagger UI Documentation", () => {
           ETag: expect.any(Object),
           "Cache-Control": expect.any(Object),
           Vary: expect.any(Object),
+          "x-request-id": expect.any(Object),
         });
       }
+    });
+
+    it("should document x-request-id response header on API operations and shared error responses", () => {
+      const spec = buildOpenApiSpec();
+      expect(spec.components.responses.InternalServerError.headers?.["x-request-id"]).toBeDefined();
+      expect(
+        spec.paths["/api/auth/login"]?.post?.responses["200"] &&
+          "headers" in spec.paths["/api/auth/login"].post.responses["200"]
+          ? spec.paths["/api/auth/login"].post.responses["200"].headers?.["x-request-id"]
+          : undefined,
+      ).toBeDefined();
     });
   });
 

@@ -156,6 +156,13 @@ POSTGRES_PORT=5432
 # Authentication
 JWT_SECRET=supersecretjwtkeythatissufficientlylongandsecure12345
 
+# App & API Logging
+APP_ENV=development
+# debug | info | warn | error (default: debug in development, info otherwise)
+LOG_LEVEL=debug
+# pretty (colored dev output) | json (one-line JSON for production/EAS Hosting)
+LOG_FORMAT=pretty
+
 # Client API URL
 # For testing with Expo Go on a physical phone, replace localhost with your machine's LAN IP:
 # e.g., EXPO_PUBLIC_API_URL=http://192.168.1.100:8081

@@ -10,7 +10,13 @@ export const ifNoneMatchHeaderParameter: OpenApiParameter = {
   schema: { type: "string" },
 };
 
+export const requestIdResponseHeader: OpenApiHeader = {
+  description: "Identificador de correlação da requisição para rastreamento nos logs do servidor",
+  schema: { type: "string", example: "b1c2d3e4-5f6a-47b8-9c0d-1e2f3a4b5c6d" },
+};
+
 export const etagResponseHeaders: Record<string, OpenApiHeader> = {
+  "x-request-id": requestIdResponseHeader,
   ETag: {
     description: "Weak ETag do payload serializado",
     schema: { type: "string", example: 'W/"128-9f86d081884c7d659a2feaa0c55ad015"' },
