@@ -1,78 +1,78 @@
-# VóBank
+<div align="center">
 
-> A modern mobile app for tracking shared credit cards, splitting purchases, and knowing exactly who owes what each month.
+# 💳 VóBank
 
-<p align="left">
-  <a href="https://reactnative.dev/"><img src="https://img.shields.io/badge/React_Native-0.86-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React Native" /></a>
-  <a href="https://expo.dev/"><img src="https://img.shields.io/badge/Expo-SDK_57-000020?style=for-the-badge&logo=expo&logoColor=white" alt="Expo" /></a>
-  <a href="https://docs.expo.dev/router/introduction/"><img src="https://img.shields.io/badge/Expo_Router-v57-4630EB?style=for-the-badge&logo=expo&logoColor=white" alt="Expo Router" /></a>
-  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.8-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" /></a>
-  <a href="https://www.nativewind.dev/"><img src="https://img.shields.io/badge/NativeWind_v4-Tailwind-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="NativeWind" /></a>
-  <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" /></a>
-  <a href="https://orm.drizzle.team/"><img src="https://img.shields.io/badge/Drizzle_ORM-0.39-C5F74F?style=for-the-badge&logo=drizzle&logoColor=black" alt="Drizzle ORM" /></a>
-  <a href="https://zod.dev/"><img src="https://img.shields.io/badge/Zod-3.24-3E67B1?style=for-the-badge&logo=zod&logoColor=white" alt="Zod" /></a>
-  <a href="https://jwt.io/"><img src="https://img.shields.io/badge/JWT-Auth-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white" alt="JWT" /></a>
-  <a href="https://www.docker.com/"><img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker" /></a>
-  <a href="https://jestjs.io/"><img src="https://img.shields.io/badge/Jest-Testing-C21325?style=for-the-badge&logo=jest&logoColor=white" alt="Jest" /></a>
-  <a href="https://pnpm.io/"><img src="https://img.shields.io/badge/pnpm-Fast_PM-F69220?style=for-the-badge&logo=pnpm&logoColor=white" alt="pnpm" /></a>
-</p>
+**A modern mobile app for tracking shared credit cards, splitting purchases, and knowing exactly who owes what each month.**
 
----
+[![React Native](https://img.shields.io/badge/React_Native-0.88-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactnative.dev/)
+[![Expo](https://img.shields.io/badge/Expo-SDK_58-000020?style=for-the-badge&logo=expo&logoColor=white)](https://expo.dev/)
+[![Expo Router](https://img.shields.io/badge/Expo_Router-v58-4630EB?style=for-the-badge&logo=expo&logoColor=white)](https://docs.expo.dev/router/introduction/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![NativeWind](https://img.shields.io/badge/NativeWind_v4-Tailwind-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://www.nativewind.dev/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Drizzle ORM](https://img.shields.io/badge/Drizzle_ORM-0.39-C5F74F?style=for-the-badge&logo=drizzle&logoColor=black)](https://orm.drizzle.team/)
+[![Zod](https://img.shields.io/badge/Zod-3.24-3E67B1?style=for-the-badge&logo=zod&logoColor=white)](https://zod.dev/)
+[![JWT](https://img.shields.io/badge/JWT-Auth-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white)](https://jwt.io/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
+[![Jest](https://img.shields.io/badge/Jest-Testing-C21325?style=for-the-badge&logo=jest&logoColor=white)](https://jestjs.io/)
+[![pnpm](https://img.shields.io/badge/pnpm-Fast_PM-F69220?style=for-the-badge&logo=pnpm&logoColor=white)](https://pnpm.io/)
 
-## 🎯 The Pain Point: Why VóBank?
+https://github.com/user-attachments/assets/30959062-dc48-4fce-9ccc-7f2b93c05b39
 
-Sharing a credit card with partners, family members, or friends is a common way to maximize rewards, leverage cashback, or share subscriptions and emergency purchases. However, managing the bill at the end of the month is usually a headache:
+[Why VóBank?](#why-vóbank) • [Features](#features) • [Tech Stack](#tech-stack) • [Architecture](#architecture) • [Getting Started](#getting-started) • [Scripts](#available-scripts)
 
-- **Spreadsheet chaos:** Cardholders often struggle to calculate who bought what and how much each person actually owes on the current statement.
-- **Split purchases:** When a purchase is shared between the cardholder and one or more people (either in fixed amounts or percentage splits), manual math gets messy.
-- **Long-term installments:** When someone buys a high-ticket item in 10x or 12x installments, tracking their recurring share across upcoming statements is prone to human error and forgotten debts.
-- **Statement closing dates vs. due dates:** Purchases made right before or right after the card's closing date (_dia de fechamento_) fall onto different billing cycles, confusing settle-up deadlines.
-- **Settlement ambiguity:** There is no easy way to record whether someone has already paid their portion of the month's invoice or if it is still pending.
-
-**VóBank** eliminates this friction by treating shared credit card dynamics as first-class citizens. You register your cards, your co-spenders, and your purchases; the app calculates billing cycles, splits, and installment schedules, tracking who owes what and who has settled.
+</div>
 
 ---
 
-## ✨ Features
+## Why VóBank?
 
-- 👥 **People Management:** Register friends, partners, or roommates with custom names and color badges for instant visual identification.
-- 💳 **Credit Cards & Invoices:** Configure closing and due dates for each card. The app automatically assigns purchases to the correct billing cycle based on the transaction date.
-- ➗ **Purchase Splitting:** Split purchases between the cardholder and multiple people by exact fixed amounts or percentages.
-- 📅 **Installment Engine:** Automatically generates monthly installment schedules and tracks payment status (paid vs. pending) per person for each invoice.
-- 🔔 **Due Date Reminders:** Local notifications (`expo-notifications`) alert you 1 day before and on the day of payment due dates.
-- 🌓 **Adaptive Light & Dark Mode:** Full theme support with system color scheme detection and manual toggle, built with sleek micro-animations and haptic feedback.
+Sharing a credit card with partners, family members, or friends is a common way to maximize rewards and share expenses, but managing the bill at the end of the month usually turns into spreadsheet chaos:
 
----
+- **Split purchases:** Calculating fixed amounts or percentage splits manually gets messy fast.
+- **Long-term installments:** Tracking 10x or 12x shared installments across upcoming statements is prone to forgotten debts.
+- **Closing vs. due dates:** Purchases right before or after the closing date (_dia de fechamento_) fall onto different billing cycles.
+- **Settlement ambiguity:** Knowing who has already paid their portion of the month's invoice and who is still pending.
 
-## 🛠 Tech Stack
-
-### Mobile Client
-
-- **Framework:** [React Native](https://reactnative.dev/) (v0.86) with [Expo](https://expo.dev/) (SDK 57)
-- **Routing:** [Expo Router](https://docs.expo.dev/router/introduction/) (File-based routing with tab groups, modals, and route groups)
-- **Styling:** [NativeWind v4](https://www.nativewind.dev/) (Tailwind CSS) + React Native Reusables / Shadcn UI inspired primitives
-- **Icons & UI:** [Phosphor Icons](https://phosphoricons.com/), `@expo/ui`, `react-native-reanimated`, and `react-native-gesture-handler`
-- **Device Capabilities:** `expo-secure-store` (secure tokens), `expo-notifications`, `expo-haptics`
-
-### Backend & API
-
-- **API Runtime:** Expo Router API Routes (`src/app/api/...`)
-- **Database & ORM:** PostgreSQL 18 with [Drizzle ORM](https://orm.drizzle.team/) & Drizzle Kit
-- **Validation & Auth:** [Zod](https://zod.dev/) schemas, JWT authentication, and `bcryptjs` password hashing
-
-### Developer Tooling & Quality
-
-- **Package Manager:** `pnpm` (strictly enforced across scripts)
-- **Containerization:** Docker & Docker Compose (`compose.yml`)
-- **Quality Suite:** ESLint 9, Prettier, TypeScript strict mode, and Jest (`jest-expo`) with in-memory domain testing
+**VóBank** treats shared credit cards as first-class citizens — automatically calculating billing cycles, splits, and installment schedules so everyone knows who owes what.
 
 ---
 
-## 🏗 Project Architecture
+## Features
 
-The project strictly follows a **Feature-Based Architecture** across both mobile client code and server-side route logic:
+<table>
+  <tr>
+    <td width="50%"><strong>👥 People Management</strong><br/>Register friends, partners, or roommates with custom names and color badges for instant visual identification.</td>
+    <td width="50%"><strong>💳 Credit Cards &amp; Invoices</strong><br/>Configure closing and due dates per card. Purchases are automatically assigned to the right billing cycle.</td>
+  </tr>
+  <tr>
+    <td><strong>➗ Purchase Splitting</strong><br/>Split purchases between the cardholder and multiple people by exact fixed amounts or percentages.</td>
+    <td><strong>📅 Installment Engine</strong><br/>Auto-generates monthly installment schedules and tracks paid vs. pending status per person for each invoice.</td>
+  </tr>
+  <tr>
+    <td><strong>🔔 Due Date Reminders</strong><br/>Local notifications via <code>expo-notifications</code> alert you 1 day before and on the payment due date.</td>
+    <td><strong>🌓 Adaptive Light &amp; Dark Mode</strong><br/>Full theme support with system color scheme detection, manual toggle, micro-animations, and haptic feedback.</td>
+  </tr>
+</table>
 
-```
+---
+
+## Tech Stack
+
+- **Mobile Client:** [React Native](https://reactnative.dev/) (`0.88`), [Expo](https://expo.dev/) (`SDK 58`), [Expo Router](https://docs.expo.dev/router/introduction/) (`v58`), TypeScript (`6.0`), [NativeWind v4](https://www.nativewind.dev/), `react-native-reanimated`, `react-native-gesture-handler`, [Phosphor Icons](https://phosphoricons.com/)
+- **Backend & API:** Expo Router API Routes (`src/app/api/...`), PostgreSQL 18, [Drizzle ORM](https://orm.drizzle.team/) (`0.39`) & Drizzle Kit, [Zod](https://zod.dev/) (`3.24`), JWT + `bcryptjs`
+- **Tooling & Quality:** `pnpm`, Docker & Docker Compose (`compose.yml`), ESLint 9, Prettier, TypeScript strict mode, Jest (`jest-expo`)
+
+---
+
+## Architecture
+
+The project follows a **Feature-Based Architecture** across both mobile client code and server-side route logic.
+
+<details>
+<summary>Project Structure &amp; Testing Philosophy</summary>
+
+```text
 finances/
 ├── compose.yml              # Docker Compose setup for PostgreSQL and containerized services
 ├── drizzle.config.ts        # Drizzle ORM configuration
@@ -106,42 +106,35 @@ finances/
 
 > **Testing Philosophy:** Business logic services and repositories are tested in-memory. Unit and automated tests do **not** depend on live database connections or `.env` secrets during CI runs (`pnpm check`).
 
+</details>
+
 ---
 
-## 🚀 Getting Started
-
-Follow the instructions below to run the project on a new machine.
+## Getting Started
 
 ### Prerequisites
 
-Ensure you have the following installed:
-
 - **Node.js** (v20 or newer recommended)
-- **pnpm** (Required: `corepack enable` or `npm install -g pnpm`)
-- **Docker & Docker Compose** (for running the PostgreSQL database)
-- **Expo Go** app installed on your physical mobile device (iOS/Android), or an **Android Emulator** / **iOS Simulator**
+- **pnpm** (`corepack enable` or `npm install -g pnpm`)
+- **Docker & Docker Compose** (for running PostgreSQL)
+- **Expo Go** on your physical device, or an **Android Emulator** / **iOS Simulator**
 
----
-
-### Step 1: Clone & Install Dependencies
+### Quick Start
 
 ```bash
 git clone https://github.com/JoaoPedro787/finances-mb.git
 cd finances-mb
 pnpm install
-```
-
----
-
-### Step 2: Configure Environment Variables
-
-Create your local `.env` file from the provided template:
-
-```bash
 cp .env.example .env
+pnpm docker:db
+pnpm db:push
+pnpm start
 ```
 
-Review and adjust the environment variables in `.env`:
+> Or target a specific platform with `pnpm android`, `pnpm ios`, or `pnpm web`.
+
+<details>
+<summary>Environment Variables (.env)</summary>
 
 ```env
 # Database (Local Postgres connection)
@@ -158,9 +151,7 @@ JWT_SECRET=supersecretjwtkeythatissufficientlylongandsecure12345
 
 # App & API Logging
 APP_ENV=development
-# debug | info | warn | error (default: debug in development, info otherwise)
 LOG_LEVEL=debug
-# pretty (colored dev output) | json (one-line JSON for production/EAS Hosting)
 LOG_FORMAT=pretty
 
 # Client API URL
@@ -169,66 +160,11 @@ LOG_FORMAT=pretty
 EXPO_PUBLIC_API_URL=http://localhost:8081
 ```
 
-> 💡 **Tip for Physical Devices:** When running on a physical phone via Expo Go, your phone needs to reach your computer's API server. Use your computer's local IP address (e.g., `192.168.x.x`) in `EXPO_PUBLIC_API_URL`.
+</details>
 
 ---
 
-### Step 3: Start the PostgreSQL Database
-
-Start the PostgreSQL database container in the background using Docker Compose:
-
-```bash
-pnpm docker:db
-```
-
-To verify that the database is running:
-
-```bash
-docker ps
-```
-
----
-
-### Step 4: Run Database Migrations
-
-Apply the database schema to your PostgreSQL instance using Drizzle Kit:
-
-```bash
-pnpm db:push
-```
-
-_(Optional)_ To inspect your database through a web visualizer:
-
-```bash
-pnpm db:studio
-```
-
----
-
-### Step 5: Start the Expo Development Server
-
-Start the Metro bundler:
-
-```bash
-pnpm start
-```
-
-Or target a specific environment:
-
-```bash
-pnpm android  # Launch on Android Emulator / connected device
-pnpm ios      # Launch on iOS Simulator (macOS only)
-pnpm web      # Run in a web browser
-```
-
-Once the terminal prints the QR code, scan it using:
-
-- **Expo Go** on Android.
-- The **Camera** app on iOS (with Expo Go installed).
-
----
-
-## 📋 Available Scripts
+## Available Scripts
 
 | Command            | Description                                                          |
 | ------------------ | -------------------------------------------------------------------- |
@@ -247,6 +183,6 @@ Once the terminal prints the QR code, scan it using:
 
 ---
 
-## 📄 License
+## License
 
 This project is open-source and available under the [MIT License](LICENSE).
